@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestion commerciale</title>
+<style>
+:root{--encre:#123c3a;--fond:#eef3f1;--carte:#fff;--vert:#1f8a63;--dette:#b83b27;--trait:#d3dfdb}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--fond);color:#172624}
+nav{background:var(--encre);padding:10px 16px;display:flex;gap:4px;flex-wrap:wrap}nav button{background:none;color:#fff}nav button.on{background:#fff;color:var(--encre)}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:24px;margin:8px 0 16px}
+button,input,select{font:inherit;border-radius:6px;border:1px solid var(--trait);padding:8px 11px}button{background:var(--encre);color:#fff;border:0;cursor:pointer}
+.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:14px;margin-bottom:14px;overflow-x:auto}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}.chiffres .bloc{margin:0}.chiffres b{display:block;font-size:24px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px;border-bottom:1px solid var(--trait)}
+.d{color:var(--dette);font-weight:600}.barre{height:10px;background:var(--vert);border-radius:3px;margin:2px 0;min-width:2px}.barre.ca{background:var(--encre)}.barre.dt{background:var(--dette)}
+.outils,form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}dialog{border:0;border-radius:12px;width:min(720px,95vw)}
+@media print{nav,.outils,button,form{display:none!important}body{background:#fff}body:has(dialog[open]) main{display:none}dialog[open]{position:static;width:100%}}
+</style></head><body><nav></nav><main></main><dialog></dialog>
+<script>
+let D, page='Tableau de bord';
+const $=s=>document.querySelector(s), M=$('main'), dlg=$('dialog');
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const f=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2})+' '+D.devise;
+const nom=(l,i)=>e(l.find(x=>x.id===i)?.nom||'-');
+const somme=(l,k)=>Math.round(l.reduce((s,x)=>s+x[k]*100,0))/100;
+const table=(h,r)=>r.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(l=>`<tr>${l.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`:'<p>Aucune donnée pour le moment.</p>';
+const bloc=(t,c)=>`<div class="bloc"><h3>${t}</h3>${c}</div>`;
+const opts=l=>l.map(x=>`<option value="${x.id}">${e(x.nom)}</option>`).join('');
+async function api(url,method='GET',body){
+  const r=await fetch('/api/'+url,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)});
+  const j=await r.json();
+  if(r.status===401&&url!=='login'){connexion();throw 0}
+  if(!r.ok){alert(j.erreur);throw 0}
+  return j;
+}
+function connexion(){
+  dlg.close();$('nav').innerHTML='';
+  M.innerHTML='<div class="bloc" style="max-width:360px;margin:10vh auto"><h1>Connexion</h1><form id="login"><input name="email" type="email" placeholder="E-mail" required><input name="motdepasse" type="password" placeholder="Mot de passe" required><button>Se connecter</button></form></div>';
+  $('#login').onsubmit=async x=>{x.preventDefault();await api('login','POST',Object.fromEntries(new FormData(x.target)));charger()};
+}
+async function charger(){D=await api('data');afficher()}
+function graphe(lignes){
+  const max=Math.max(1,...lignes.flatMap(l=>l.v.map(v=>v[0])));
+  return lignes.map(l=>`<p><b>${e(l.n)}</b></p>`+l.v.map(([v,t,c])=>`<small>${t} : ${f(v)}</small><div class="barre ${c}" style="width:${v/max*100}%"></div>`).join('')).join('')||'<p>Enregistrez une vente pour voir le graphique.</p>';
+}
+const perf=()=>D.agents.map(a=>{const l=D.ventes.filter(v=>v.agent_id===a.id);return{n:a.nom,nb:l.length,ca:somme(l,'total'),p:somme(l,'paye'),r:somme(l,'reste')}}).filter(a=>a.nb).sort((a,b)=>b.ca-a.ca);
+const listeVentes=l=>table(['Facture','Date','Client','Total','Reste',''],l.map(v=>[v.numero,v.date,nom(D.clients,v.client_id),f(v.total),`<span class="${v.reste?'d':''}">${f(v.reste)}</span>`,`<button onclick="facture(${v.id})">Ouvrir</button>`]));
+const vues={
+ 'Tableau de bord'(){
+  const m={};const g=k=>m[k]||={ca:0,enc:0};
+  D.ventes.forEach(v=>{g(v.date.slice(0,7)).ca+=v.total;v.paiements.forEach(p=>g(p.date.slice(0,7)).enc+=p.montant)});
+  const dettes=D.clients.map(c=>({c,r:somme(D.ventes.filter(v=>v.client_id===c.id),'reste')})).filter(x=>x.r).sort((a,b)=>b.r-a.r);
+  return `<div class="chiffres">${[['Chiffre d’affaires',somme(D.ventes,'total')],['Encaissé',somme(D.ventes,'paye')],['Dettes à recouvrer',somme(D.ventes,'reste')]].map(([t,v],i)=>`<div class="bloc">${t}<b class="${i===2?'d':''}">${f(v)}</b></div>`).join('')}</div>`
+  +bloc('Chiffre d’affaires et encaissements par mois',graphe(Object.keys(m).sort().slice(-12).map(k=>({n:k,v:[[m[k].ca,'Ventes','ca'],[m[k].enc,'Encaissé','']]}))))
+  +bloc('Clients débiteurs',table(['Client','Téléphone','Dette'],dettes.map(x=>[e(x.c.nom),e(x.c.tel),`<span class="d">${f(x.r)}</span>`])));
+ },
+ Clients(){return '<div class="outils"><button onclick="fiche()">Nouveau client</button></div>'+bloc('Clients',table(['Nom','Téléphone','Agent','Dette',''],D.clients.map(c=>[e(c.nom),e(c.tel),nom(D.agents,c.agent_id),f(somme(D.ventes.filter(v=>v.client_id===c.id),'reste')),`<button onclick="historique(${c.id})">Historique</button> <button onclick="fiche(${c.id})">Modifier</button>`])))},
+ Ventes(){return '<div class="outils"><button onclick="vente()">Nouvelle vente</button></div>'+bloc('Ventes et factures',listeVentes(D.ventes))},
+ Performances(){const p=perf();return bloc('Comparaison des agents',table(['Agent','Ventes','CA','Encaissé','Dette','Recouvrement'],p.map(a=>[e(a.n),a.nb,f(a.ca),f(a.p),f(a.r),Math.round(a.p/a.ca*100)+' %'])))+bloc('Graphique',graphe(p.map(a=>({n:a.n,v:[[a.ca,'CA','ca'],[a.p,'Encaissé',''],[a.r,'Dette','dt']]}))))},
+ Utilisateurs(){return '<div class="outils"><button onclick="compte()">Nouvel utilisateur</button></div>'+bloc('Comptes',table(['Nom','E-mail','Rôle','État'],D.agents.map(a=>[e(a.nom),e(a.email),a.role,`<button onclick="action('agents/${a.id}','PUT',{actif:${a.actif?0:1}})">${a.actif?'Désactiver':'Activer'}</button>`])))}
+};
+function afficher(){
+  const pages=Object.keys(vues).filter(p=>p!=='Utilisateurs'||D.moi.role==='admin');
+  $('nav').innerHTML=pages.map(p=>`<button class="${p===page?'on':''}" onclick="page='${p}';afficher()">${p}</button>`).join('')+'<button onclick="api(\'logout\').then(connexion)">Déconnexion</button>';
+  M.innerHTML=`<h1>${page}</h1><div class="outils"><button onclick="print()">Exporter en PDF</button><input type="month" id="mois" aria-label="Mois du rapport Excel"><button onclick="location='/api/export.xlsx?mois='+$('#mois').value">Exporter en Excel</button></div>`+vues[page]();
+}
+function ouvrir(html){dlg.innerHTML=html+'<button onclick="dlg.close()">Fermer</button>';dlg.open||dlg.showModal()}
+function saisie(titre,champs,envoi){
+  ouvrir(`<h2>${titre}</h2><form id="saisie">${champs}<button>Enregistrer</button></form>`);
+  $('#saisie').onsubmit=async x=>{x.preventDefault();await envoi(Object.fromEntries(new FormData(x.target)));dlg.close();charger()};
+}
+async function action(u,m,b){if(m==='DELETE'&&!confirm('Confirmer la suppression ?'))return;await api(u,m,b);dlg.close();charger()}
+const champ=(n,l,v='',t='text',a='')=>`<label>${l}<br><input name="${n}" type="${t}" value="${e(v)}" ${a}></label>`;
+function fiche(id){
+  const c=D.clients.find(x=>x.id===id)||{};
+  saisie('Client',champ('nom','Nom',c.nom,'text','required')+champ('tel','Téléphone',c.tel)+champ('adresse','Adresse',c.adresse)+(D.moi.role==='admin'?`<label>Agent<br><select name="agent_id">${opts(D.agents)}</select></label>`:''),b=>api(id?'clients/'+id:'clients',id?'PUT':'POST',b));
+  if(c.agent_id&&$('[name=agent_id]'))$('[name=agent_id]').value=c.agent_id;
+}
+const compte=()=>saisie('Nouvel utilisateur',champ('nom','Nom')+champ('email','E-mail','','email')+champ('motdepasse','Mot de passe (8 caractères min.)','','password')+'<label>Rôle<br><select name="role"><option value="agent">Agent commercial</option><option value="admin">Administrateur</option></select></label>',b=>api('agents','POST',b));
+const modes='<label>Mode<br><select name="mode"><option>Espèces</option><option>Virement</option><option>Chèque</option><option>Carte</option></select></label>';
+const ligne=()=>'<div class="outils l"><input placeholder="Désignation" required><input type="number" placeholder="Quantité" min="0.01" step="any" value="1" required><input type="number" placeholder="Prix unitaire" min="0" step="0.01" required></div>';
+function vente(){
+  if(!D.clients.length)return alert('Créez d’abord un client.');
+  saisie('Nouvelle vente',`<label>Client<br><select name="client_id">${opts(D.clients)}</select></label>${champ('date','Date','','date')}<div id="lignes" style="width:100%">${ligne()}</div><button type="button" onclick="$('#lignes').insertAdjacentHTML('beforeend',ligne())">Ajouter une ligne</button>${champ('paye','Montant payé','0','number','min="0" step="0.01"')}${modes}`,
+  b=>api('ventes','POST',{...b,lignes:[...dlg.querySelectorAll('.l')].map(l=>{const[d,q,p]=[...l.children].map(i=>i.value);return{d,q,p}})}));
+}
+function facture(id){
+  const v=D.ventes.find(x=>x.id===id),c=D.clients.find(x=>x.id===v.client_id);
+  ouvrir(`<h2>${e(D.societe)}</h2><h3>Facture ${v.numero} du ${v.date}</h3><p>${e(c.nom)}<br>${e(c.adresse)}<br>${e(c.tel)}</p>`
+  +table(['Désignation','Quantité','Prix','Montant'],v.lignes.map(l=>[e(l.d),l.q,f(l.p),f(Math.round(l.q*l.p*100)/100)]))
+  +`<p>Total : <b>${f(v.total)}</b><br>Payé : ${f(v.paye)}<br><span class="d">Reste à payer : ${f(v.reste)}</span></p>`
+  +table(['Date','Mode','Montant',''],v.paiements.map(p=>[p.date,e(p.mode),f(p.montant),D.moi.role==='admin'?`<button onclick="action('paiements/${p.id}','DELETE')">Supprimer</button>`:'']))
+  +(v.reste?`<form id="pay">${champ('montant','Nouveau paiement',v.reste,'number','step="0.01"')}${modes}<button>Encaisser</button></form>`:'')
+  +`<button onclick="print()">Imprimer en PDF</button> ${D.moi.role==='admin'?`<button onclick="action('ventes/${id}','DELETE')">Supprimer la vente</button>`:''} `);
+  if(v.reste)$('#pay').onsubmit=async x=>{x.preventDefault();await api('paiements','POST',{...Object.fromEntries(new FormData(x.target)),vente_id:id});await charger();facture(id)};
+}
+function historique(id){ouvrir(`<h2>Historique : ${nom(D.clients,id)}</h2>`+listeVentes(D.ventes.filter(v=>v.client_id===id)))}
+charger().catch(()=>{});
+</script></body></html>
