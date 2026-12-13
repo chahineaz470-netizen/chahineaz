@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GestiPro — Clients · Ventes · Dettes</title>
+<style>
+/* ============================ DESIGN SYSTEM ============================ */
+:root{
+  --bg:#eef2f7; --card:#ffffff; --sidebar:#0f172a; --sidebar-2:#1e293b;
+  --primary:#2563eb; --primary-d:#1d4ed8; --primary-soft:#dbeafe;
+  --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
+  --green:#16a34a; --green-soft:#dcfce7; --red:#dc2626; --red-soft:#fee2e2;
+  --orange:#d97706; --orange-soft:#fef3c7; --violet:#7c3aed;
+  --radius:12px; --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 14px rgba(15,23,42,.06);
+  --sidebar-w:238px; --header-h:56px;
+  font-size:15px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;
+  background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+a{color:var(--primary);text-decoration:none}
+h2{font-size:1.25rem;margin-bottom:.25rem}
+h3{font-size:1.02rem}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.right{text-align:right}
+.hidden{display:none!important}
+
+/* ============================ BOUTONS ============================ */
+.btn{display:inline-flex;align-items:center;gap:.45rem;border:1px solid transparent;border-radius:9px;
+  padding:.5rem .95rem;font-weight:600;font-size:.88rem;transition:.15s;background:#fff;color:var(--text);
+  border-color:var(--border);white-space:nowrap}
+.btn:hover{background:#f8fafc}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-d)}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-danger:hover{background:#b91c1c}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn-ghost:hover{background:#eef2f7;color:var(--text)}
+.btn-sm{padding:.3rem .6rem;font-size:.8rem;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn svg{flex:none}
+
+/* ============================ STRUCTURE ============================ */
+#app{display:flex;min-height:100vh}
+aside#sidebar{width:var(--sidebar-w);background:var(--sidebar);color:#cbd5e1;display:flex;flex-direction:column;
+  position:fixed;inset:0 auto 0 0;z-index:50;transition:transform .25s}
+.brand{display:flex;align-items:center;gap:.7rem;padding:1.05rem 1.1rem;border-bottom:1px solid #1e293b}
+.brand .logo{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#7c3aed);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:.95rem;flex:none}
+.brand b{color:#fff;font-size:1.02rem;letter-spacing:.3px}
+.brand small{display:block;color:#64748b;font-size:.68rem}
+nav.menu{flex:1;overflow-y:auto;padding:.7rem .6rem}
+nav.menu .grp{font-size:.66rem;text-transform:uppercase;letter-spacing:.12em;color:#475569;margin:.9rem .6rem .3rem}
+nav.menu a{display:flex;align-items:center;gap:.65rem;padding:.55rem .7rem;border-radius:8px;color:#cbd5e1;
+  font-size:.9rem;margin:.12rem 0}
+nav.menu a svg{flex:none;opacity:.85}
+nav.menu a:hover{background:var(--sidebar-2);color:#fff}
+nav.menu a.active{background:var(--primary);color:#fff}
+.side-foot{padding:.8rem 1rem;border-top:1px solid #1e293b;font-size:.72rem;color:#64748b}
+
+.shell{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-width:0}
+header.topbar{height:var(--header-h);background:var(--card);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.8rem;padding:0 1.1rem;position:sticky;top:0;z-index:40}
+#burger{display:none;background:none;border:none;padding:.3rem}
+#page-title{font-size:1.05rem;font-weight:700}
+.topbar .spacer{flex:1}
+.userbox{display:flex;align-items:center;gap:.55rem}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary-soft);color:var(--primary-d);
+  display:grid;place-items:center;font-weight:700;font-size:.78rem}
+.role-badge{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  background:var(--primary-soft);color:var(--primary-d);border-radius:20px;padding:.14rem .5rem}
+.role-badge.admin{background:var(--orange-soft);color:#92400e}
+main#view{padding:1.15rem;flex:1;min-width:0}
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:45}
+body.nav-open .overlay{display:block}
+
+/* ============================ COMPOSANTS ============================ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem}
+.card+.card{margin-top:1rem}
+.card h3{margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:.9rem}
+.toolbar .spacer{flex:1}
+.grid{display:grid;gap:1rem}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.8rem;margin-bottom:1rem}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:.85rem 1rem;position:relative;overflow:hidden}
+.kpi .k-label{font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .k-value{font-size:1.32rem;font-weight:800;margin-top:.3rem;letter-spacing:-.01em}
+.kpi .k-sub{font-size:.72rem;color:var(--muted);margin-top:.2rem}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--primary)}
+.kpi.green::before{background:var(--green)} .kpi.red::before{background:var(--red)}
+.kpi.orange::before{background:var(--orange)} .kpi.violet::before{background:var(--violet)}
+.kpi.green .k-value{color:var(--green)} .kpi.red .k-value{color:var(--red)} .kpi.orange .k-value{color:var(--orange)}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:640px}
+thead th{background:#f8fafc;color:var(--muted);text-align:left;font-weight:700;font-size:.72rem;
+  text-transform:uppercase;letter-spacing:.05em;padding:.6rem .7rem;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:.55rem .7rem;border-bottom:1px solid #f1f5f9;vertical-align:middle;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.rowlink{cursor:pointer}
+tbody tr.rowlink:hover{background:#f1f5f9}
+td .num{font-variant-numeric:tabular-nums}
+.money{font-variant-numeric:tabular-nums;font-weight:600}
+.money.pos{color:var(--green)} .money.neg{color:var(--red)}
+.badge{display:inline-block;font-size:.68rem;font-weight:700;border-radius:20px;padding:.16rem .55rem;white-space:nowrap}
+.badge.green{background:var(--green-soft);color:#166534}
+.badge.red{background:var(--red-soft);color:#991b1b}
+.badge.orange{background:var(--orange-soft);color:#92400e}
+.badge.gray{background:#e2e8f0;color:#334155}
+.badge.yellow{background:#fef9c3;color:#854d0e}
+.badge.violet{background:#ede9fe;color:#5b21b6}
+/* ancienneté des dettes : jaune 30–59 j, orange 60–89 j, rouge ≥ 90 j */
+.age-chip{display:inline-block;font-weight:700;font-size:.7rem;padding:.1rem .45rem;border-radius:6px;background:#e2e8f0;color:#334155}
+.age-chip.a1{background:#fef9c3;color:#854d0e}
+.age-chip.a2{background:#ffedd5;color:#9a3412}
+.age-chip.a3{background:#fee2e2;color:#991b1b}
+/* onglets (écran Recouvrement) */
+.tabbar{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.9rem}
+.tabbar .tab{border:1px solid var(--border);background:#fff;border-radius:10px;padding:.45rem .9rem;font-weight:600;font-size:.85rem;cursor:pointer}
+.tabbar .tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tbl-wrap tr.badge-row{background:#f1f5f9;font-weight:700;border-top:2px solid var(--border)}
+.empty{padding:2rem;text-align:center;color:var(--muted)}
+
+/* formulaires */
+.field{display:flex;flex-direction:column;gap:.28rem;margin-bottom:.75rem}
+.field label{font-size:.78rem;font-weight:600;color:#334155}
+.field input,.field select,.field textarea{border:1px solid #cbd5e1;border-radius:8px;padding:.5rem .65rem;
+  background:#fff;font-size:.88rem;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+.row{display:flex;gap:.7rem;flex-wrap:wrap}
+.row>.field{flex:1;min-width:140px}
+.form-error{background:var(--red-soft);color:#991b1b;border-radius:8px;padding:.55rem .7rem;font-size:.82rem;margin-bottom:.7rem}
+.filters{display:flex;flex-wrap:wrap;gap:.55rem;align-items:flex-end;margin-bottom:.85rem}
+.filters .field{margin-bottom:0;min-width:130px}
+.filters input,.filters select{padding:.42rem .55rem;font-size:.84rem}
+
+/* modale */
+.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:90;display:grid;place-items:center;padding:1rem}
+.modal{background:#fff;border-radius:14px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;
+  box-shadow:0 20px 60px rgba(15,23,42,.3)}
+.modal.wide{width:min(860px,100%)}
+.modal-head{display:flex;align-items:center;gap:.6rem;padding:.9rem 1.1rem;border-bottom:1px solid var(--border)}
+.modal-head h3{flex:1}
+.modal-body{padding:1rem 1.1rem;overflow-y:auto}
+.modal-foot{display:flex;justify-content:flex-end;gap:.6rem;padding:.85rem 1.1rem;border-top:1px solid var(--border)}
+
+/* toasts */
+#toasts{position:fixed;top:.8rem;right:.8rem;z-index:120;display:flex;flex-direction:column;gap:.5rem;max-width:min(360px,90vw)}
+.toast{background:#0f172a;color:#fff;border-radius:10px;padding:.65rem .9rem;font-size:.85rem;
+  box-shadow:var(--shadow);display:flex;gap:.5rem;align-items:center;animation:slidein .2s}
+.toast.success{background:var(--green)} .toast.error{background:var(--red)}
+@keyframes slidein{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+
+/* graphiques */
+.chart-box svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.78rem;color:var(--muted);margin-top:.4rem}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:.35rem;vertical-align:middle}
+.hbar-row{display:grid;grid-template-columns:110px 1fr auto;gap:.6rem;align-items:center;margin:.42rem 0;font-size:.82rem}
+.hbar-track{display:block;background:#eef2f7;border-radius:6px;height:14px;overflow:hidden}
+.hbar-fill{display:block;height:100%;border-radius:6px;background:var(--primary);transition:width .4s}
+.hbar-val{font-variant-numeric:tabular-nums;font-weight:600;min-width:90px;text-align:right}
+
+/* items vente */
+.items-tbl{width:100%;border-collapse:collapse;min-width:0}
+.items-tbl th{font-size:.68rem;padding:.3rem .35rem;background:#f8fafc}
+.items-tbl td{padding:.3rem .35rem;border-bottom:1px solid #f1f5f9;white-space:normal}
+.items-tbl input{width:100%;min-width:70px;border:1px solid #cbd5e1;border-radius:6px;padding:.35rem .45rem;font-size:.84rem}
+.items-tbl input.w-sm{min-width:55px}
+.totals{background:#f8fafc;border-radius:9px;padding:.7rem .9rem;margin-top:.7rem;font-size:.9rem}
+.totals .t-row{display:flex;justify-content:space-between;padding:.15rem 0}
+.totals .t-big{font-size:1.1rem;font-weight:800;color:var(--primary-d)}
+
+/* chat IA */
+#ai-fab{position:fixed;right:1.1rem;bottom:1.1rem;z-index:70;width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;box-shadow:0 8px 24px rgba(37,99,235,.4);
+  display:grid;place-items:center}
+.ai-drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;z-index:110;
+  display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(15,23,42,.25);transform:translateX(105%);transition:.25s}
+.ai-drawer.open{transform:none}
+.ai-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem;border-bottom:1px solid var(--border);background:var(--sidebar);color:#fff}
+.ai-head b{flex:1}
+.ai-msgs{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem;background:#f8fafc}
+.ai-msg{max-width:88%;padding:.55rem .75rem;border-radius:12px;font-size:.86rem;white-space:pre-wrap;word-wrap:break-word}
+.ai-msg.user{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:3px}
+.ai-msg.bot{align-self:flex-start;background:#fff;border:1px solid var(--border);border-bottom-left-radius:3px}
+.ai-msg.err{background:var(--red-soft);color:#991b1b;align-self:stretch;max-width:100%}
+.ai-foot{border-top:1px solid var(--border);padding:.7rem .8rem}
+.ai-ctx{display:flex;align-items:center;gap:.4rem;font-size:.76rem;color:var(--muted);margin-bottom:.5rem}
+.ai-input{display:flex;gap:.5rem}
+.ai-input textarea{flex:1;border:1px solid #cbd5e1;border-radius:9px;padding:.5rem .6rem;resize:none;height:44px;font-size:.86rem}
+
+/* login */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:1.2rem;
+  background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#312e81 100%)}
+.login-card{background:#fff;border-radius:16px;padding:2rem;width:min(400px,100%);box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.login-card .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(135deg,#2563eb,#7c3aed);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.2rem;margin:0 auto 1rem}
+.login-card h1{font-size:1.25rem;text-align:center}
+.login-card .sub{text-align:center;color:var(--muted);font-size:.84rem;margin:.3rem 0 1.4rem}
+
+/* rapport / paramètres */
+.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.report-card{display:flex;flex-direction:column;gap:.55rem}
+.report-card p{font-size:.82rem;color:var(--muted);flex:1}
+.env-list{font-size:.82rem;color:var(--muted);line-height:1.7}
+.env-list code{background:#f1f5f9;border-radius:5px;padding:.06rem .35rem;color:#0f172a;font-size:.78rem}
+.status-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:.4rem}
+.status-dot.ok{background:var(--green)} .status-dot.ko{background:var(--red)}
+.fiche-head{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+.fiche-head .avatar{width:52px;height:52px;font-size:1.1rem}
+.rank{font-weight:800;width:1.6rem;text-align:center}
+
+/* ============================ RESPONSIVE ============================ */
+@media (max-width:920px){
+  aside#sidebar{transform:translateX(-105%)}
+  body.nav-open aside#sidebar{transform:none}
+  .shell{margin-left:0}
+  #burger{display:inline-flex}
+  main#view{padding:.8rem}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem}
+  .kpi .k-value{font-size:1.1rem}
+}
+@media (max-width:640px){
+  :root{font-size:14px}
+  .hbar-row{grid-template-columns:88px 1fr auto}
+  .hbar-val{min-width:70px}
+  .userbox .uname{display:none}
+  header.topbar{padding:0 .7rem}
+  #page-title{font-size:.95rem}
+  .filters .field{min-width:45%;flex:1 1 45%}
+}
+@media print{ body{background:#fff} aside#sidebar,header.topbar,#ai-fab,.toolbar,.overlay{display:none!important} .shell{margin-left:0} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="overlay" id="overlay"></div>
+<div id="modal-root"></div>
+<div id="toasts"></div>
+<button id="ai-fab" class="hidden" title="Assistant IA">🤖</button>
+<div class="ai-drawer" id="ai-drawer"></div>
+<iframe id="print-frame" title="impression" style="position:fixed;width:0;height:0;border:0;visibility:hidden"></iframe>
+
+<script>
+"use strict";
+/* ============================================================================
+ * GestiPro — application monopage (aucune dépendance externe)
+ * Sections : utils · api · état · toasts/modales · graphiques · shell ·
+ *            vues (dashboard, clients, ventes, paiements, agents, rapports,
+ *            utilisateurs, paramètres) · exports PDF/Excel · assistant IA
+ * ==========================================================================*/
+
+/* ------------------------------- utils --------------------------------- */
+const $  = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+const TODAY = () => new Date().toISOString().slice(0, 10);
+const fmtDate = (d) => d ? new Date(d + (d.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('fr-FR') : '—';
+const MONTHS_FR = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const monthLabel = (mk) => { const [y, m] = String(mk).split('-').map(Number); return `${MONTHS_FR[m-1] || ''} ${String(y).slice(2)}`; };
+
+let CURRENCY = 'EUR';
+function fmtMoney(v) {
+  const dec = ['XOF','XAF','JPY','KRW'].includes(CURRENCY) ? 0 : 2;
+  try { return new Intl.NumberFormat('fr-FR', { style:'currency', currency:CURRENCY, maximumFractionDigits:dec, minimumFractionDigits:0 }).format(Number(v) || 0); }
+  catch { return `${(Number(v)||0).toLocaleString('fr-FR')} ${CURRENCY}`; }
+}
+const fmtPct = (v) => `${(Number(v)||0).toLocaleString('fr-FR')} %`;
+function monthKeyOf(d) { return String(d).slice(0, 7); }
+function lastMonthsKeys(n) {
+  const out = []; const d = new Date(); d.setDate(1);
+  for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`); }
+  return out;
+}
+function monthSelectOptions(n = 18) {
+  return lastMonthsKeys(n).reverse().map((k) => `<option value="${k}">${monthLabel(k)}</option>`).join('');
+}
+const ICONS = {
+  dash:'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+  users:'M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  cart:'M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45C4.52 15.37 5.48 17 7 17h12v-2H7l1.1-2h7.45c.75 0 1.41-.41 1.75-1.03L21.7 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  cash:'M11 17h2v-1h1c.55 0 1-.45 1-1v-3c0-.55-.45-1-1-1h-3v-1h4V8h-2V7h-2v1h-1c-.55 0-1 .45-1 1v3c0 .55.45 1 1 1h3v1H9v2h2v1zm9-13H4c-1.11 0-2 .89-2 2v12c0 1.1.89 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.11-.9-2-2-2z',
+  award:'M12 2 8 6l4 4 4-4-4-4zM6.5 8 2 12.5 6.5 17l4-4-4-5zm11 0-4 5 4 4 4.5-4.5L17.5 8zM12 14l-4 4 4 4 4-4-4-4z',
+  file:'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z',
+  cog:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+  trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  eye:'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  dl:'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+  out:'M17 8l-1.41 1.41L17.17 11H9v2h8.17l-1.58 1.59L17 16l4-4-4-4zM5 5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h7v-2H5V5z',
+  search:'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  x:'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  bot:'M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h3a4 4 0 0 1 4 4v1h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v2a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-2H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1v-1a4 4 0 0 1 4-4h3V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2zM9 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+};
+const icon = (name, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${ICONS[name] || ''}"/></svg>`;
+
+/* ------------------------------- état ---------------------------------- */
+const state = {
+  config: null,
+  auth: null,          // {token, user}
+  data: { clients:[], agents:[], ventes:[], paiements:[], users:[] },
+  ai: { open:false, messages:[], ctx:true, busy:false },
+  viewData: {},
+};
+try { state.auth = JSON.parse(localStorage.getItem('gc_auth') || 'null'); } catch { state.auth = null; }
+
+function saveAuth() {
+  if (state.auth) localStorage.setItem('gc_auth', JSON.stringify(state.auth));
+  else localStorage.removeItem('gc_auth');
+}
+const isAdmin = () => state.auth?.user?.role === 'admin';
+
+/* ------------------------------- api ----------------------------------- */
+async function api(path, { method = 'GET', body, silent401 = false } = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (state.auth?.token) headers.authorization = `Bearer ${state.auth.token}`;
+  let res;
+  try { res = await fetch('/api' + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined }); }
+  catch { throw new Error('Serveur injoignable — vérifiez que l’application tourne.'); }
+  if (res.status === 401 && !silent401) { logout(true); throw new Error('Session expirée, reconnectez-vous'); }
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || `Erreur ${res.status}`);
+  return j;
+}
+async function loadAll() {
+  const jobs = [
+    api('/clients'), api('/agents'), api('/ventes'), api('/paiements'),
+  ];
+  if (isAdmin()) jobs.push(api('/users'));
+  const [clients, agents, ventes, paiements, users] = await Promise.all(jobs.map((p, i) => p.catch((e) => {
+    if (i === 4) return []; throw e;
+  })));
+  state.data = { clients, agents, ventes, paiements, users: users || [] };
+}
+
+/* --------------------------- toasts / modales --------------------------- */
+function toast(msg, type = 'info', ms = 3400) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `${type === 'success' ? '✔' : type === 'error' ? '⚠' : 'ℹ'} <span>${esc(msg)}</span>`;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+function openModal(title, bodyHtml, { footer = '', wide = false, onMount } = {}) {
+  $('#modal-root').innerHTML = `
+    <div class="modal-back" id="modal-back">
+      <div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3>${title}</h3><button class="btn btn-ghost btn-sm" id="modal-x" aria-label="Fermer">${icon('x')}</button></div>
+        <div class="modal-body">${bodyHtml}</div>
+        ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+      </div>
+    </div>`;
+  $('#modal-x').onclick = closeModal;
+  $('#modal-back').onclick = (e) => { if (e.target.id === 'modal-back') closeModal(); };
+  document.addEventListener('keydown', escClose);
+  if (onMount) onMount($('#modal-root'));
+}
+function escClose(e) { if (e.key === 'Escape') { closeModal(); document.removeEventListener('keydown', escClose); } }
+function confirmDialog(title, message, danger = true) {
+  return new Promise((resolve) => {
+    openModal(title, `<p style="font-size:.92rem;line-height:1.5">${message}</p>`, {
+      footer: `<button class="btn" id="cf-no">Annuler</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cf-yes">Confirmer</button>`,
+      onMount: () => {
+        $('#cf-no').onclick = () => { closeModal(); resolve(false); };
+        $('#cf-yes').onclick = () => { closeModal(); resolve(true); };
+      },
+    });
+  });
+}
+function formError(form, msg) {
+  let box = $('.form-error', form);
+  if (!box) { box = document.createElement('div'); box.className = 'form-error'; form.prepend(box); }
+  box.textContent = msg;
+}
+
+/* ----------------------------- graphiques ------------------------------- */
+const CHART_COLORS = ['#2563eb','#16a34a','#d97706','#7c3aed','#dc2626','#0891b2','#65a30d','#db2777'];
+
+/** Barres groupées SVG (CA vs encaissements par mois) */
+function chartGroupedBars(labels, series, { height = 240, fmt = fmtMoney } = {}) {
+  const W = 720, H = height, padL = 46, padB = 40, padT = 14, padR = 8;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const max = Math.max(1, ...series.flatMap((s) => s.data)) * 1.08;
+  const n = labels.length, groupW = plotW / Math.max(n, 1);
+  const barW = Math.min(16, (groupW - 8) / series.length);
+  const y = (v) => padT + plotH - (v / max) * plotH;
+  let grid = '', bars = '';
+  for (let g = 0; g <= 4; g++) {
+    const val = max * g / 4, yy = y(val);
+    grid += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="${padL - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#94a3b8">${fmt(val) === fmt(val) ? shortNum(val) : ''}</text>`;
+  }
+  labels.forEach((lab, i) => {
+    const gx = padL + i * groupW;
+    series.forEach((s, si) => {
+      const v = s.data[i] || 0;
+      const bx = gx + (groupW - barW * series.length - 4 * (series.length - 1)) / 2 + si * (barW + 4);
+      const bh = Math.max(0, padT + plotH - y(v));
+      bars += `<rect x="${bx.toFixed(1)}" y="${y(v).toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.5" fill="${s.color}"><title>${lab} · ${s.name} : ${fmt(v)}</title></rect>`;
+    });
+    bars += `<text x="${(gx + groupW / 2).toFixed(1)}" y="${H - 14}" text-anchor="middle" font-size="${n > 8 ? 9.5 : 11}" fill="#64748b">${lab}</text>`;
+  });
+  return `<div class="chart-box"><svg viewBox="0 0 ${W} ${H}" role="img">${grid}${bars}</svg></div>
+    <div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+}
+function shortNum(v) {
+  if (Math.abs(v) >= 1e9) return (v / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' G';
+  if (Math.abs(v) >= 1e6) return (v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M';
+  if (Math.abs(v) >= 1e3) return (v / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' k';
+  return v.toLocaleString('fr-FR', { maximumFractionDigits: 0 });
+}
+/** Donut SVG */
+function chartDonut(items, { size = 190, fmt = fmtMoney } = {}) {
+  const list = items.filter((i) => i.value > 0);
+  const total = list.reduce((s, i) => s + i.value, 0);
+  if (!total) return `<div class="empty">Aucune donnée</div>`;
+  const r = 70, C = 2 * Math.PI * r;
+  let off = 0, segs = '';
+  list.forEach((it, i) => {
+    const frac = it.value / total, len = frac * C;
+    segs += `<circle r="${r}" cx="100" cy="100" fill="none" stroke="${it.color || CHART_COLORS[i % CHART_COLORS.length]}" stroke-width="26"
+      stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)">
+      <title>${esc(it.label)} : ${fmt(it.value)} (${(frac * 100).toFixed(1)} %)</title></circle>`;
+    off += len;
+  });
+  return `<div class="chart-box" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;justify-content:center">
+    <svg viewBox="0 0 200 200" style="width:${size}px;height:${size}px;flex:none">${segs}
+      <text x="100" y="96" text-anchor="middle" font-size="13" fill="#64748b">Total</text>
+      <text x="100" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">${shortNum(total)}</text></svg>
+    <div class="legend" style="flex-direction:column;gap:.35rem">${list.map((it, i) =>
+      `<span style="display:flex;justify-content:space-between;gap:1rem;min-width:200px"><span><i style="background:${it.color || CHART_COLORS[i % CHART_COLORS.length]}"></i>${esc(it.label)}</span><b>${fmt(it.value)}</b></span>`).join('')}</div></div>`;
+}
+/** Barres horizontales en DIV (agents, vieillessement) */
+function hBars(items, { fmt = fmtMoney, color = 'var(--primary)' } = {}) {
+  const list = items.filter((i) => i.value > 0);
+  const max = Math.max(1, ...list.map((i) => i.value));
+  if (!list.length) return `<div class="empty">Aucune donnée</div>`;
+  return list.map((it) => `
+    <div class="hbar-row"><span title="${esc(it.label)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.label)}</span>
+      <span class="hbar-track"><span class="hbar-fill" style="width:${(it.value / max * 100).toFixed(1)}%;${it.color ? 'background:' + it.color : ''}"></span></span>
+      <span class="hbar-val">${fmt(it.value)}</span></div>`).join('');
+}
+const statusBadge = (s) => s === 'payee' ? '<span class="badge green">Payée</span>'
+  : s === 'partielle' ? '<span class="badge orange">Partielle</span>'
+  : s === 'retour' ? '<span class="badge violet">Retour / avoir</span>'
+  : '<span class="badge red">Impayée</span>';
+const ageChip = (age, cls) => cls ? `<span class="age-chip ${cls}" title="Ancienneté : ${age} jours">${age} j</span>` : `<span class="age-chip">${age ?? 0} j</span>`;
+
+/* ------------------------------- shell ---------------------------------- */
+const NAV = [
+  { grp: 'Pilotage' },
+  { hash: '#/dashboard', label: 'Tableau de bord', icon: 'dash' },
+  { hash: '#/mensuel', label: 'Suivi mensuel & trimestres', icon: 'dash' },
+  { hash: '#/agents', label: 'Agents commerciaux', icon: 'award' },
+  { grp: 'Opérations' },
+  { hash: '#/clients', label: 'Clients', icon: 'users' },
+  { hash: '#/ventes', label: 'Ventes & factures', icon: 'cart' },
+  { hash: '#/paiements', label: 'Paiements', icon: 'cash' },
+  { grp: 'Analyse' },
+  { hash: '#/recouvrement', label: 'Recouvrement (impayés · espèces · anomalies)', icon: 'cash' },
+  { hash: '#/rapports', label: 'Rapports & exports', icon: 'file' },
+  { hash: '#/journal', label: "Journal d'activité", icon: 'file', admin: true },
+  { grp: 'Système' },
+  { hash: '#/utilisateurs', label: 'Utilisateurs', icon: 'cog', admin: true },
+  { hash: '#/parametres', label: 'Paramètres & intégrations', icon: 'cog' },
+];
+function renderShell() {
+  const u = state.auth.user;
+  $('#app').innerHTML = `
+    <aside id="sidebar">
+      <div class="brand"><div class="logo">G</div><div><b>${esc(state.config?.appName || 'GestiPro')}</b><small>Clients · Ventes · Dettes</small></div></div>
+      <nav class="menu" id="nav">
+        ${NAV.map((n) => n.grp ? `<div class="grp">${n.grp}</div>`
+          : (n.admin && !isAdmin()) ? ''
+          : `<a href="${n.hash}" data-hash="${n.hash}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}
+      </nav>
+      <div class="side-foot">v${state.config?.version || '1.0.0'} · ${esc(u.name)}<br>Connecté : ${esc(u.username)}</div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+    <div class="shell">
+      <header class="topbar">
+        <button id="burger" class="btn btn-ghost" aria-label="Menu">${icon('menu', 22)}</button>
+        <span id="page-title">Tableau de bord</span>
+        <span class="spacer"></span>
+        <div class="userbox">
+          <div class="avatar">${esc((u.name || '?').slice(0, 1).toUpperCase())}</div>
+          <div><div class="uname small" style="font-weight:700">${esc(u.name)}</div>
+          <span class="role-badge ${isAdmin() ? 'admin' : ''}">${isAdmin() ? 'Admin' : 'Utilisateur'}</span></div>
+          <button class="btn btn-ghost btn-sm" id="btn-logout" title="Déconnexion">${icon('out')}</button>
+        </div>
+      </header>
+      <main id="view"></main>
+    </div>`;
+  $('#burger').onclick = () => document.body.classList.toggle('nav-open');
+  $('#overlay').onclick = () => document.body.classList.remove('nav-open');
+  $('#btn-logout').onclick = () => logout();
+  $('#ai-fab').classList.remove('hidden');
+}
+function setActiveNav(hash) {
+  $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.hash === hash || (hash === '#/' && a.dataset.hash === '#/dashboard')));
+  document.body.classList.remove('nav-open');
+  const pt = $('#page-title');
+  if (!pt) return; // shell pas encore rendu
+  const a = $$('#nav a').find((x) => x.dataset.hash === hash) || $$('#nav a')[0];
+  pt.textContent = a ? a.querySelector('span').textContent : '';
+}
+function logout(expired = false) {
+  state.auth = null; saveAuth();
+  if (expired) toast('Session expirée', 'error');
+  showLogin();
+}
+async function refreshData() { await loadAll(); route(); toast('Données actualisées', 'success', 1600); }
+
+/* ------------------------------ router ---------------------------------- */
+async function route() {
+  const hash = location.hash || '#/dashboard';
+  closeModal();
+  setActiveNav(hash === '#/' ? '#/dashboard' : hash);
+  const v = $('#view');
+  try {
+    if (hash.startsWith('#/clients/')) return await viewClientDetail(v, hash.split('/')[2]);
+    if (hash === '#/dashboard' || hash === '#/') return await viewDashboard(v);
+    if (hash === '#/clients') return await viewClients(v);
+    if (hash === '#/ventes') return await viewVentes(v);
+    if (hash === '#/paiements') return await viewPaiements(v);
+    if (hash === '#/agents') return await viewAgents(v);
+    if (hash === '#/mensuel') return await viewMensuel(v);
+    if (hash === '#/recouvrement') return await viewRecouvrement(v);
+    if (hash === '#/rapports') return viewRapports(v);
+    if (hash === '#/journal') return isAdmin() ? await viewJournal(v) : viewForbidden(v);
+    if (hash === '#/utilisateurs') return isAdmin() ? viewUsers(v) : viewForbidden(v);
+    if (hash === '#/parametres') return viewParametres(v);
+    v.innerHTML = `<div class="card"><div class="empty">Page introuvable — <a href="#/dashboard">retour au tableau de bord</a></div></div>`;
+  } catch (e) {
+    v.innerHTML = `<div class="card"><div class="form-error">${esc(e.message)}</div>
+      <button class="btn" onclick="route()">Réessayer</button> <a class="btn btn-ghost" href="#/dashboard">Tableau de bord</a></div>`;
+  }
+}
+function viewForbidden(v) { v.innerHTML = `<div class="card"><div class="empty">⛔ Accès réservé à l’administrateur.</div></div>`; }
+
+/* ------------------------------- login ---------------------------------- */
+function showLogin() {
+  $('#ai-fab').classList.add('hidden');
+  $('#ai-drawer').classList.remove('open');
+  $('#app').innerHTML = `
+    <div class="login-wrap"><form class="login-card" id="login-form">
+      <div class="logo">G</div>
+      <h1>${esc(state.config?.appName || 'GestiPro')}</h1>
+      <p class="sub">Gestion des clients, ventes, factures et dettes</p>
+      <div id="login-err"></div>
+      <div class="field"><label>Identifiant</label><input name="username" autocomplete="username" required autofocus placeholder="ex : admin"></div>
+      <div class="field"><label>Mot de passe</label><input name="password" type="password" autocomplete="current-password" required placeholder="••••••••"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:.65rem" type="submit">Se connecter</button>
+      <p class="small muted" style="margin-top:1rem;text-align:center">Comptes créés par l’administrateur.<br>
+      Premier démarrage : identifiant <code>admin</code>, mot de passe défini par <code>ADMIN_PASSWORD</code>.</p>
+    </form></div>`;
+  $('#login-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, err = $('#login-err');
+    err.innerHTML = '';
+    f.querySelector('button').disabled = true;
+    try {
+      const r = await fetch('/api/login', { method:'POST', headers:{'content-type':'application/json'},
+        body: JSON.stringify({ username: f.username.value.trim(), password: f.password.value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Connexion impossible');
+      state.auth = { token: j.token, user: j.user };
+      saveAuth();
+      await boot();
+    } catch (ex) { err.innerHTML = `<div class="form-error">${esc(ex.message)}</div>`; f.querySelector('button').disabled = false; }
+  };
+}
+
+/* ------------------------------ démarrage -------------------------------- */
+async function boot() {
+  if (!state.auth) { showLogin(); return; }
+  $('#app').innerHTML = `<div class="login-wrap"><div class="login-card" style="text-align:center">Chargement…</div></div>`;
+  try {
+    state.config = await api('/config', { silent401: true });
+    CURRENCY = localStorage.getItem('gc_currency') || state.config.currency || 'EUR';
+    await loadAll();
+    renderShell();
+    bindAiDrawer();
+    if (!location.hash || location.hash === '#/') location.hash = '#/dashboard';
+    route();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="login-wrap"><div class="login-card">
+      <div class="form-error">${esc(e.message)}</div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="location.reload()">Réessayer</button></div></div>`;
+  }
+}
+window.addEventListener('hashchange', () => { if (state.auth && $('#page-title')) route(); });
+
+/* ============================================================================
+ * VUE DASHBOARD
+ * ==========================================================================*/
+async function viewDashboard(v) {
+  v.innerHTML = '<div class="card">Chargement des statistiques…</div>';
+  const d = await api('/stats/dashboard');
+  const k = d.kpis;
+  const ageColors = ['#16a34a', '#d97706', '#f97316', '#dc2626'];
+  v.innerHTML = `
+    <div class="toolbar">
+      <button class="btn btn-sm" id="dash-refresh">${icon('dl', 14)} Actualiser</button>
+      <span class="muted small">Données du ${fmtDate(TODAY())}</span>
+      <span class="spacer"></span>
+      <a class="btn btn-sm" href="#/ventes">+ Vente</a>
+      <a class="btn btn-primary btn-sm" href="#/paiements">+ Paiement</a>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k-label">Chiffre d'affaires total</div><div class="k-value">${fmtMoney(k.caTotal)}</div><div class="k-sub">${k.nbVentes} factures · panier moyen ${fmtMoney(k.panierMoyen)}</div></div>
+      <div class="kpi green"><div class="k-label">Encaissements</div><div class="k-value">${fmtMoney(k.encaisseTotal)}</div><div class="k-sub">Taux de recouvrement ${fmtPct(k.tauxRecouvrement)}</div></div>
+      <div class="kpi red"><div class="k-label">Dettes restantes</div><div class="k-value">${fmtMoney(k.dettesTotal)}</div><div class="k-sub">${k.nbClientsAvecDette} client(s) concerné(s)</div></div>
+      <div class="kpi violet"><div class="k-label">Clients</div><div class="k-value">${k.nbClients}</div><div class="k-sub">fiches clients enregistrées</div></div>
+      <div class="kpi orange"><div class="k-label">CA du mois</div><div class="k-value">${fmtMoney(k.caMois)}</div><div class="k-sub">Encaissé ce mois : ${fmtMoney(k.encaisseMois)}</div></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><h3>${icon('dash', 16)} CA et encaissements — 12 derniers mois</h3>
+        ${chartGroupedBars(d.serie.labels.map(monthLabel), [{ name:'CA (ventes)', data:d.serie.ca, color:'#2563eb' }, { name:'Encaissements', data:d.serie.encaissements, color:'#16a34a' }])}</div>
+      <div class="card"><h3>${icon('cash', 16)} Répartition des dettes par agent</h3>
+        ${chartDonut(d.dettesParAgent.filter((x) => x.dette > 0).map((x) => ({ label:x.agent, value:x.dette })))}</div>
+    </div>
+    <div class="grid grid-2" style="margin-top:1rem">
+      <div class="card"><h3>${icon('cash', 16)} Vieillessement des dettes</h3>
+        ${hBars(d.vieillessement.map((b, i) => ({ label:b.label, value:b.sum, color:ageColors[i] })))}
+        <p class="small muted" style="margin-top:.5rem">Ancienneté calculée à partir de la date de facture et du solde restant dû.</p></div>
+      <div class="card"><h3>${icon('users', 16)} Top 5 clients endettés</h3>
+        ${d.topClientsDette.length ? `<div class="tbl-wrap"><table><thead><tr><th>Client</th><th>Code</th><th class="right">Dette</th></tr></thead><tbody>
+          ${d.topClientsDette.map((c) => `<tr class="rowlink" onclick="location.hash='#/clients'"><td>${esc(c.nom)}</td><td>${esc(c.code)}</td><td class="right money neg">${fmtMoney(c.dette)}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">🎉 Aucune dette client</div>'}</div>
+    </div>
+    <div class="grid grid-2" style="margin-top:1rem">
+      <div class="card"><h3>${icon('cart', 16)} Dernières ventes</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th class="right">Total</th><th class="right">Dette</th></tr></thead><tbody>
+        ${d.derniersVentes.map((x) => `<tr><td>${esc(x.numero)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.clientNom)}</td>
+          <td class="right money">${fmtMoney(x.total)}</td><td class="right money ${x.dette > 0 ? 'neg' : 'pos'}">${fmtMoney(x.dette)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune vente</td></tr>'}
+        </tbody></table></div></div>
+      <div class="card"><h3>${icon('cash', 16)} Derniers paiements</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Mode</th><th class="right">Montant</th></tr></thead><tbody>
+        ${d.derniersPaiements.map((x) => `<tr><td>${esc(x.numero)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.clientNom)}</td><td>${esc(x.mode)}</td>
+          <td class="right money pos">${fmtMoney(x.montant)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun paiement</td></tr>'}
+        </tbody></table></div></div>
+    </div>`;
+  $('#dash-refresh').onclick = refreshData;
+}
+
+/* ============================================================================
+ * VUE CLIENTS
+ * ==========================================================================*/
+function clientOptions(sel = '') {
+  return state.data.clients.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.nom)} (${esc(c.code)})</option>`).join('');
+}
+function agentOptions(sel = '') {
+  return state.data.agents.filter((a) => a.actif !== false)
+    .map((a) => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nom)}</option>`).join('');
+}
+
+async function viewClients(v) {
+  state.viewData.clientsQ = state.viewData.clientsQ || '';
+  const draw = () => {
+    const q = state.viewData.clientsQ.toLowerCase();
+    const list = state.data.clients.filter((c) => !q || [c.nom, c.code, c.telephone, c.agentNom].join(' ').toLowerCase().includes(q));
+    $('#clients-tbl').innerHTML = `<div class="tbl-wrap"><table><thead><tr>
+        <th>Code</th><th>Client</th><th>Téléphone</th><th>Agent</th><th class="right">Achats</th><th class="right">Payé</th><th class="right">Dette</th><th>Dernier achat</th><th></th></tr></thead><tbody>
+        ${list.length ? list.map((c) => `
+          <tr class="rowlink" onclick="location.hash='#/clients/${c.id}'">
+            <td>${esc(c.code)}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.telephone) || '—'}</td><td>${esc(c.agentNom)}</td>
+            <td class="right money">${fmtMoney(c.totalAchats)}</td><td class="right money pos">${fmtMoney(c.totalPaye)}</td>
+            <td class="right money ${c.dette > 0 ? 'neg' : ''}">${fmtMoney(c.dette)}</td><td>${fmtDate(c.derniereVente)}</td>
+            <td onclick="event.stopPropagation()"><button class="btn btn-ghost btn-sm" data-edit="${c.id}" title="Modifier">${icon('edit', 15)}</button></td>
+          </tr>`).join('') : `<tr><td colspan="9" class="empty">Aucun client</td></tr>`}
+      </tbody></table></div>`;
+    $$('#clients-tbl [data-edit]').forEach((b) => b.onclick = () => openClientModal(state.data.clients.find((c) => c.id === b.dataset.edit)));
+  };
+  v.innerHTML = `
+    <div class="card">
+      <div class="toolbar">
+        <div class="field" style="margin:0;min-width:220px"><input id="clients-search" placeholder="Rechercher (nom, code, téléphone…)" value="${esc(state.viewData.clientsQ)}"></div>
+        <span class="spacer"></span>
+        <button class="btn" id="clients-xlsx">${icon('dl', 15)} Excel</button>
+        <button class="btn btn-primary" id="clients-new">${icon('plus', 15)} Nouveau client</button>
+      </div>
+      <div id="clients-tbl"></div>
+    </div>`;
+  $('#clients-search').oninput = (e) => { state.viewData.clientsQ = e.target.value; draw(); };
+  $('#clients-new').onclick = () => openClientModal(null);
+  $('#clients-xlsx').onclick = () => exportClientsExcel();
+  draw();
+}
+
+function openClientModal(existing = null) {
+  openModal(existing ? 'Modifier le client' : 'Nouveau client', `
+    <form id="client-form">
+      <div class="field"><label>Nom / raison sociale *</label><input name="nom" required value="${esc(existing?.nom || '')}" placeholder="ex : Boutique Étoile"></div>
+      <div class="row">
+        <div class="field"><label>Téléphone</label><input name="telephone" value="${esc(existing?.telephone || '')}" placeholder="+225 …"></div>
+        <div class="field"><label>Email</label><input type="email" name="email" value="${esc(existing?.email || '')}"></div>
+      </div>
+      <div class="field"><label>Adresse</label><input name="adresse" value="${esc(existing?.adresse || '')}"></div>
+      <div class="row">
+        <div class="field"><label>Agent commercial rattaché</label><select name="agentId"><option value="">— aucun —</option>${agentOptions(existing?.agentId)}</select></div>
+        ${existing ? '' : '<div class="field"><label>Code client (optionnel)</label><input name="code" placeholder="auto : CLI-0009"></div>'}
+      </div>
+    </form>`, {
+    footer: `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="client-save">${existing ? 'Enregistrer' : 'Créer le client'}</button>`,
+    onMount: () => {
+      $('#client-save').onclick = async () => {
+        const f = $('#client-form'), b = Object.fromEntries(new FormData(f).entries());
+        try {
+          if (existing) { await api('/clients/' + existing.id, { method:'PUT', body:b }); toast('Client modifié', 'success'); }
+          else { await api('/clients', { method:'POST', body:b }); toast('Client créé', 'success'); }
+          closeModal(); await loadAll(); route();
+        } catch (e) { formError(f, e.message); }
+      };
+    },
+  });
+}
+
+/* ============================================================================
+ * VUE FICHE CLIENT (historique d'achats)
+ * ==========================================================================*/
+async function viewClientDetail(v, id) {
+  v.innerHTML = '<div class="card">Chargement…</div>';
+  let h;
+  try { h = await api('/clients/' + id + '/historique'); }
+  catch (e) { v.innerHTML = `<div class="card"><div class="empty">${esc(e.message)}</div></div>`; return; }
+  const c = h.client;
+  v.innerHTML = `
+    <div class="toolbar"><a class="btn btn-sm" href="#/clients">${icon('back', 14)} Clients</a><span class="spacer"></span>
+      <button class="btn" id="f-vente">${icon('cart', 15)} Nouvelle vente</button>
+      <button class="btn" id="f-paiement">${icon('cash', 15)} Encaisser</button>
+      <button class="btn" id="f-pdf">${icon('file', 15)} Fiche PDF</button>
+      <button class="btn" id="f-xlsx">${icon('dl', 15)} Fiche Excel</button></div>
+    <div class="card"><div class="fiche-head">
+      <div class="avatar">${esc((c.nom || '?').slice(0, 1).toUpperCase())}</div>
+      <div style="flex:1;min-width:180px"><h2 style="margin:0">${esc(c.nom)}</h2>
+        <p class="small muted" style="margin-top:.2rem">Code ${esc(c.code)} · ${esc(c.telephone) || 'sans téléphone'} · Agent : ${esc(c.agentNom)}${c.email ? ' · ' + esc(c.email) : ''}${c.adresse ? ' · ' + esc(c.adresse) : ''}</p></div>
+      <div class="kpis" style="margin:0;min-width:280px">
+        <div class="kpi"><div class="k-label">Total achats</div><div class="k-value">${fmtMoney(c.totalAchats)}</div></div>
+        <div class="kpi green"><div class="k-label">Payé</div><div class="k-value">${fmtMoney(c.totalPaye)}</div></div>
+        <div class="kpi red"><div class="k-label">Dette</div><div class="k-value">${fmtMoney(c.dette)}</div></div>
+      </div></div></div>
+    <div class="card"><h3>${icon('cart', 16)} Historique des achats (${h.ventes.length})</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>N° facture</th><th>Date</th><th>Agent</th><th>Articles</th><th class="right">Total</th><th class="right">Payé</th><th class="right">Dette</th><th>Statut</th></tr></thead><tbody>
+      ${h.ventes.map((x) => `<tr class="rowlink" onclick="openVenteDetail('${x.id}')"><td>${esc(x.numero)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.agentNom)}</td><td>${x.nbArticles}</td>
+        <td class="right money">${fmtMoney(x.total)}</td><td class="right money pos">${fmtMoney(x.paye)}</td><td class="right money ${x.dette > 0 ? 'neg' : ''}">${fmtMoney(x.dette)}</td><td>${statusBadge(x.statut)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucun achat</td></tr>'}
+      </tbody></table></div></div>
+    <div class="card"><h3>${icon('cash', 16)} Paiements reçus (${h.paiements.length})</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>N° reçu</th><th>Date</th><th>Facture</th><th>Mode</th><th>Référence</th><th class="right">Montant</th></tr></thead><tbody>
+      ${h.paiements.map((x) => `<tr><td>${esc(x.numero)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.venteNumero)}</td><td>${esc(x.mode)}</td><td>${esc(x.reference) || '—'}</td><td class="right money pos">${fmtMoney(x.montant)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Aucun paiement</td></tr>'}
+      </tbody></table></div></div>`;
+  $('#f-vente').onclick = () => openVenteModal(null, c.id);
+  $('#f-paiement').onclick = () => openPaiementModal(c.id);
+  $('#f-pdf').onclick = () => exportFichePDF(c.id);
+  $('#f-xlsx').onclick = () => exportFicheExcel(c.id);
+}
+
+/* ============================================================================
+ * VUE VENTES
+ * ==========================================================================*/
+function venteRowHtml(x) {
+  const isRet = x.type === 'Retour';
+  return `<tr>
+    <td><b>${esc(x.numero)}</b></td><td>${fmtDate(x.date)}</td><td>${esc(x.clientNom)}</td><td>${esc(x.agentNom)}</td>
+    <td>${x.nbArticles}</td><td class="right money ${isRet ? 'neg' : ''}">${fmtMoney(x.total)}</td>
+    <td class="right money ${x.paye + (x.credits || 0) > 0 ? 'pos' : ''}">${fmtMoney(r2(x.paye + (x.credits || 0)))}</td>
+    <td class="right money ${x.dette > 0 ? 'neg' : ''}">${fmtMoney(x.dette)}</td>
+    <td>${statusBadge(x.statut)}</td>
+    <td><button class="btn btn-ghost btn-sm" data-detail="${x.id}" title="Détail">${icon('eye', 15)}</button>
+        <button class="btn btn-ghost btn-sm" data-edit="${x.id}" title="Modifier">${icon('edit', 15)}</button>
+        ${isAdmin() ? `<button class="btn btn-ghost btn-sm" data-del="${x.id}" title="Supprimer" style="color:var(--red)">${icon('trash', 15)}</button>` : ''}</td></tr>`;
+}
+async function viewVentes(v) {
+  state.viewData.ventesF = state.viewData.ventesF || { mois:'', agentId:'', statut:'', type:'', q:'' };
+  const F = state.viewData.ventesF;
+  const filtered = () => {
+    let list = state.data.ventes;
+    if (F.mois) list = list.filter((x) => monthKeyOf(x.date) === F.mois);
+    if (F.agentId) list = list.filter((x) => x.agentId === F.agentId);
+    if (F.statut) list = list.filter((x) => x.statut === F.statut);
+    if (F.type) list = list.filter((x) => F.type === 'retour' ? x.type === 'Retour' : x.type !== 'Retour');
+    if (F.q) { const q = F.q.toLowerCase(); list = list.filter((x) => [x.numero, x.clientNom, x.agentNom].join(' ').toLowerCase().includes(q)); }
+    return list;
+  };
+  const draw = () => {
+    const list = filtered();
+    const tot = r2(list.reduce((s, x) => s + x.total, 0)), det = r2(list.reduce((s, x) => s + x.dette, 0));
+    $('#ventes-tbl').innerHTML = `
+      <p class="small muted" style="margin:.2rem 0 .5rem">${list.length} vente(s) — Total ${fmtMoney(tot)} · Dont dettes ${fmtMoney(det)}</p>
+      <div class="tbl-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Agent</th><th>Art.</th>
+        <th class="right">Total</th><th class="right">Payé</th><th class="right">Dette</th><th>Statut</th><th></th></tr></thead><tbody>
+      ${list.length ? list.map(venteRowHtml).join('') : '<tr><td colspan="10" class="empty">Aucune vente</td></tr>'}
+      </tbody></table></div>`;
+    $$('#ventes-tbl [data-detail]').forEach((b) => b.onclick = () => openVenteDetail(b.dataset.detail));
+    $$('#ventes-tbl [data-edit]').forEach((b) => b.onclick = () => openVenteModal(state.data.ventes.find((x) => x.id === b.dataset.edit)));
+    $$('#ventes-tbl [data-del]').forEach((b) => b.onclick = async () => {
+      const x = state.data.ventes.find((z) => z.id === b.dataset.del);
+      if (await confirmDialog('Supprimer la vente', `Supprimer définitivement la facture <b>${esc(x.numero)}</b> ? (seulement si aucun paiement n'y est rattaché)`)) {
+        try { await api('/ventes/' + x.id, { method:'DELETE' }); toast('Vente supprimée', 'success'); await loadAll(); route(); }
+        catch (e) { toast(e.message, 'error'); }
+      }
+    });
+  };
+  v.innerHTML = `
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn btn-primary" id="vente-new">${icon('plus', 15)} Nouvelle vente</button>
+        <span class="spacer"></span>
+        <button class="btn" id="ventes-xlsx">${icon('dl', 15)} Excel</button>
+      </div>
+      <div class="filters">
+        <div class="field"><label>Mois</label><select id="vf-mois"><option value="">Tous</option>${monthSelectOptions(24).replace(`value="${monthKeyOf(TODAY())}"`, `value="${monthKeyOf(TODAY())}" selected`)}</select></div>
+        <div class="field"><label>Agent</label><select id="vf-agent"><option value="">Tous</option>${agentOptions()}</select></div>
+        <div class="field"><label>Statut</label><select id="vf-statut"><option value="">Tous</option><option value="impayee">Impayées</option><option value="partielle">Partielles</option><option value="payee">Payées</option></select></div>
+        <div class="field"><label>Type</label><select id="vf-type"><option value="">Ventes & retours</option><option value="bl">Ventes (BL)</option><option value="retour">Retours / avoirs</option></select></div>
+        <div class="field"><label>Recherche</label><input id="vf-q" placeholder="N°, client…" value="${esc(F.q)}"></div>
+      </div>
+      <div id="ventes-tbl"></div>
+    </div>`;
+  $('#vf-mois').onchange = (e) => { F.mois = e.target.value; draw(); };
+  $('#vf-agent').onchange = (e) => { F.agentId = e.target.value; draw(); };
+  $('#vf-statut').onchange = (e) => { F.statut = e.target.value; draw(); };
+  $('#vf-type').onchange = (e) => { F.type = e.target.value; draw(); };
+  $('#vf-q').oninput = (e) => { F.q = e.target.value; draw(); };
+  $('#vente-new').onclick = () => openVenteModal();
+  $('#ventes-xlsx').onclick = () => exportVentesExcel(filtered());
+  draw();
+}
+
+const itemRowHtml = (it = {}) => `<tr>
+  <td><input data-f="designation" value="${esc(it.designation || '')}" placeholder="Article / service"></td>
+  <td><input data-f="qte" type="number" min="0" step="any" class="w-sm" value="${it.qte ?? 1}"></td>
+  <td><input data-f="pu" type="number" min="0" step="0.01" value="${it.pu ?? 0}"></td>
+  <td class="right money num" data-st>—</td>
+  <td><button type="button" class="btn btn-ghost btn-sm" data-rm style="color:var(--red)">${icon('trash', 14)}</button></td></tr>`;
+
+function recalcVenteTotals() {
+  let brut = 0;
+  $$('#items-body tr').forEach((tr) => {
+    const q = parseFloat($('[data-f="qte"]', tr).value) || 0;
+    const pu = parseFloat($('[data-f="pu"]', tr).value) || 0;
+    const st = r2(q * pu);
+    brut += st;
+    $('[data-st]', tr).textContent = fmtMoney(st);
+  });
+  const remise = parseFloat($('#vente-form [name="remise"]').value) || 0;
+  const total = Math.max(0, r2(brut - remise));
+  const isRet = $('#vente-form [name="type"]')?.value === 'Retour';
+  $('#vente-totals').innerHTML = `
+    <div class="t-row"><span>Sous-total</span><b>${fmtMoney(brut)}</b></div>
+    <div class="t-row"><span>Remise</span><b>− ${fmtMoney(remise)}</b></div>
+    <div class="t-row"><span>${isRet ? 'Montant de l’avoir (déduit des dettes)' : 'Total à payer'}</span>
+      <span class="t-big ${isRet ? 'money neg' : ''}">${fmtMoney(isRet ? -total : total)}</span></div>
+    ${isRet ? '<p class="small muted" style="margin:.4rem 0 0">Le retour est enregistré en négatif et vient réduire automatiquement les dettes les plus anciennes du client (règle FIFO).</p>' : ''}`;
+  return { brut, remise, total, isRet };
+}
+
+function openVenteModal(existing = null, prefillClientId = '') {
+  const items = existing?.items?.length ? existing.items : [{ designation:'', qte:1, pu:0 }];
+  openModal(existing ? `Modifier le document ${esc(existing.numero)}` : 'Nouvelle vente (facture BL)', `
+    <form id="vente-form">
+      <div class="row">
+        <div class="field"><label>Client *</label><select name="clientId" required>${clientOptions(existing?.clientId || prefillClientId)}</select></div>
+        <div class="field"><label>Agent commercial</label><select name="agentId"><option value="">— agent du client —</option>${agentOptions(existing?.agentId)}</select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Date *</label><input type="date" name="date" required value="${existing?.date || TODAY()}"></div>
+        <div class="field"><label>Type de document</label><select name="type">
+          <option value="BL" ${(existing?.type || 'BL') === 'BL' ? 'selected' : ''}>Vente (BL)</option>
+          <option value="Retour" ${existing?.type === 'Retour' ? 'selected' : ''}>Retour / avoir (montant déduit des dettes)</option>
+        </select></div>
+        <div class="field"><label>Remise (montant)</label><input type="number" name="remise" min="0" step="0.01" value="${existing?.remise ?? 0}"></div>
+      </div>
+      <div class="field"><label>Articles vendus</label>
+        <div style="overflow-x:auto"><table class="items-tbl"><thead><tr><th style="min-width:180px">Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Sous-total</th><th></th></tr></thead>
+        <tbody id="items-body">${items.map(itemRowHtml).join('')}</tbody></table></div>
+        <button type="button" class="btn btn-sm" id="add-item" style="margin-top:.5rem">${icon('plus', 13)} Ajouter un article</button>
+      </div>
+      <div class="field"><label>Note</label><input name="note" value="${esc(existing?.note || '')}"></div>
+      <div class="totals" id="vente-totals"></div>
+    </form>`, {
+    footer: `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="vente-save">${existing ? 'Enregistrer' : 'Créer la vente'}</button>`,
+    wide: true,
+    onMount: () => {
+      const recalc = () => recalcVenteTotals();
+      $('#add-item').onclick = () => { $('#items-body').insertAdjacentHTML('beforeend', itemRowHtml()); recalc(); };
+      $('#items-body').oninput = recalc;
+      $('#items-body').onclick = (e) => { const b = e.target.closest('[data-rm]'); if (b) { b.closest('tr').remove(); recalc(); } };
+      $('#vente-form [name="remise"]').oninput = recalc;
+      $('#vente-form [name="type"]').onchange = recalc;
+      recalc();
+      $('#vente-save').onclick = async () => {
+        const f = $('#vente-form'), b = Object.fromEntries(new FormData(f).entries());
+        b.items = $$('#items-body tr').map((tr) => ({
+          designation: $('[data-f="designation"]', tr).value,
+          qte: parseFloat($('[data-f="qte"]', tr).value) || 0,
+          pu: parseFloat($('[data-f="pu"]', tr).value) || 0,
+        })).filter((it) => it.designation.trim());
+        try {
+          if (existing) { await api('/ventes/' + existing.id, { method:'PUT', body:b }); toast('Vente modifiée', 'success'); }
+          else { const r = await api('/ventes', { method:'POST', body:b }); toast(`Vente ${r.numero} créée — webhook n8n notifié si configuré`, 'success'); }
+          closeModal(); await loadAll(); route();
+        } catch (e) { formError(f, e.message); }
+      };
+    },
+  });
+}
+
+async function openVenteDetail(vid) {
+  const x = state.data.ventes.find((z) => z.id === vid) || (await api('/ventes/' + vid));
+  const pays = state.data.paiements.filter((p) => p.venteId === vid).sort((a, b) => b.date.localeCompare(a.date));
+  openModal(`${x.type === 'Retour' ? 'Retour / avoir' : 'Facture'} ${esc(x.numero)}`, `
+    <p class="small muted">Client : <b>${esc(x.clientNom)}</b> · Agent : ${esc(x.agentNom)} · Date : ${fmtDate(x.date)} · Statut : ${statusBadge(x.statut)}</p>
+    ${x.type === 'Retour' ? '<p class="small muted" style="margin-top:.2rem">Ce retour est un avoir : son montant (négatif) réduit automatiquement les dettes les plus anciennes du client (FIFO).</p>' : ''}
+    <div class="tbl-wrap" style="margin-top:.7rem"><table class="items-tbl"><thead><tr><th>Article</th><th>Qté</th><th>P.U.</th><th class="right">Sous-total</th></tr></thead><tbody>
+      ${x.items.map((it) => `<tr><td>${esc(it.designation)}</td><td>${it.qte}</td><td>${fmtMoney(it.pu)}</td><td class="right">${fmtMoney(it.qte * it.pu)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="totals">
+      <div class="t-row"><span>Sous-total</span><b>${fmtMoney(x.items.reduce((s, it) => s + it.qte * it.pu, 0))}</b></div>
+      ${x.remise ? `<div class="t-row"><span>Remise</span><b>− ${fmtMoney(x.remise)}</b></div>` : ''}
+      <div class="t-row"><span>${x.type === 'Retour' ? 'Montant de l’avoir' : 'Total'}</span><span class="t-big ${x.type === 'Retour' ? 'money neg' : ''}">${fmtMoney(x.total)}</span></div>
+      ${x.type !== 'Retour' ? `<div class="t-row"><span>Payé</span><b class="money pos">${fmtMoney(x.paye)}</b></div>
+      ${(x.credits || 0) > 0 ? `<div class="t-row"><span>Retours (avoirs) affectés</span><b class="money pos">${fmtMoney(x.credits)}</b></div>` : ''}
+      <div class="t-row"><span>Dette restante</span><b class="money ${x.dette > 0 ? 'neg' : 'pos'}">${fmtMoney(x.dette)}</b></div>` : ''}
+    </div>
+    ${pays.length ? `<h3 style="margin-top:.9rem">Paiements (${pays.length})</h3><div class="tbl-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Mode</th><th>Réf.</th><th class="right">Montant</th></tr></thead><tbody>
+      ${pays.map((p) => `<tr><td>${esc(p.numero)}</td><td>${fmtDate(p.date)}</td><td>${esc(p.mode)}</td><td>${esc(p.reference) || '—'}</td><td class="right money pos">${fmtMoney(p.montant)}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}`, {
+    footer: `<button class="btn" onclick="closeModal()">Fermer</button>
+      ${x.dette > 0 ? `<button class="btn btn-primary" id="vd-pay">${icon('cash', 14)} Encaisser ${fmtMoney(x.dette)}</button>` : ''}`,
+    wide: true,
+    onMount: () => { if ($('#vd-pay')) $('#vd-pay').onclick = () => { closeModal(); openPaiementModal('', vid); }; },
+  });
+}
+
+/* ============================================================================
+ * VUE PAIEMENTS
+ * ==========================================================================*/
+const PAY_MODES = ['Espèces', 'Mobile Money', 'Virement', 'Chèque', 'Carte'];
+async function viewPaiements(v) {
+  state.viewData.paiementsF = state.viewData.paiementsF || { mois:'', mode:'', q:'' };
+  const F = state.viewData.paiementsF;
+  const filtered = () => {
+    let list = state.data.paiements;
+    if (F.mois) list = list.filter((x) => monthKeyOf(x.date) === F.mois);
+    if (F.mode) list = list.filter((x) => x.mode === F.mode);
+    if (F.q) { const q = F.q.toLowerCase(); list = list.filter((x) => [x.numero, x.venteNumero, x.clientNom, x.reference].join(' ').toLowerCase().includes(q)); }
+    return list;
+  };
+  const draw = () => {
+    const list = filtered();
+    $('#paiements-tbl').innerHTML = `
+      <p class="small muted" style="margin:.2rem 0 .5rem">${list.length} paiement(s) — Total encaissé ${fmtMoney(list.reduce((s, x) => s + x.montant, 0))}</p>
+      <div class="tbl-wrap"><table><thead><tr><th>N° reçu</th><th>Date</th><th>Facture</th><th>Client</th><th>Agent</th><th>Mode</th><th>Référence</th><th class="right">Montant</th><th></th></tr></thead><tbody>
+      ${list.length ? list.map((x) => `<tr><td><b>${esc(x.numero)}</b></td><td>${fmtDate(x.date)}</td><td>${esc(x.venteNumero)}</td><td>${esc(x.clientNom)}</td><td>${esc(x.agentNom || '—')}</td>
+        <td><span class="badge gray">${esc(x.mode)}</span></td><td>${esc(x.reference) || '—'}</td><td class="right money pos">${fmtMoney(x.montant)}</td>
+        <td>${isAdmin() ? `<button class="btn btn-ghost btn-sm" data-del="${x.id}" style="color:var(--red)" title="Supprimer">${icon('trash', 15)}</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="9" class="empty">Aucun paiement</td></tr>'}
+      </tbody></table></div>`;
+    $$('#paiements-tbl [data-del]').forEach((b) => b.onclick = async () => {
+      if (await confirmDialog('Supprimer le paiement', 'Le paiement sera supprimé et la dette de la facture recalculée. Continuer ?')) {
+        try { await api('/paiements/' + b.dataset.del, { method:'DELETE' }); toast('Paiement supprimé', 'success'); await loadAll(); route(); }
+        catch (e) { toast(e.message, 'error'); }
+      }
+    });
+  };
+  v.innerHTML = `
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn btn-primary" id="pay-new">${icon('plus', 15)} Enregistrer un paiement</button>
+        <span class="spacer"></span>
+        <button class="btn" id="pay-xlsx">${icon('dl', 15)} Excel</button>
+      </div>
+      <div class="filters">
+        <div class="field"><label>Mois</label><select id="pf-mois"><option value="">Tous</option>${monthSelectOptions(24)}</select></div>
+        <div class="field"><label>Mode</label><select id="pf-mode"><option value="">Tous</option>${PAY_MODES.map((m) => `<option>${m}</option>`).join('')}</select></div>
+        <div class="field"><label>Recherche</label><input id="pf-q" placeholder="N°, facture, client, référence"></div>
+      </div>
+      <div id="paiements-tbl"></div>
+    </div>`;
+  $('#pf-mois').onchange = (e) => { F.mois = e.target.value; draw(); };
+  $('#pf-mode').onchange = (e) => { F.mode = e.target.value; draw(); };
+  $('#pf-q').oninput = (e) => { F.q = e.target.value; draw(); };
+  $('#pay-new').onclick = () => openPaiementModal();
+  $('#pay-xlsx').onclick = () => exportPaiementsExcel(filtered());
+  draw();
+}
+
+function openPaiementModal(prefillClientId = '', prefillVenteId = '') {
+  const ventesOuvertes = state.data.ventes.filter((x) => x.dette > 0.009)
+    .sort((a, b) => (a.date + a.numero).localeCompare(b.date + b.numero));
+  if (!ventesOuvertes.length) { toast('Aucune dette ouverte : tous les clients ont payé 🎉', 'info'); return; }
+  const opts = ventesOuvertes.map((x) =>
+    `<option value="${x.id}" ${x.id === prefillVenteId ? 'selected' : ''}>${esc(x.numero)} — ${esc(x.clientNom)} — reste ${fmtMoney(x.dette)}</option>`).join('');
+  openModal('Enregistrer un paiement', `
+    <form id="pay-form">
+      <div class="field"><label>Facture concernée *</label><select name="venteId" required id="pay-vente">${opts}</select></div>
+      <div class="row">
+        <div class="field"><label>Montant reçu *</label><input type="number" name="montant" min="0.01" step="0.01" required id="pay-montant"></div>
+        <div class="field"><label>Date</label><input type="date" name="date" value="${TODAY()}"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Mode de paiement</label><select name="mode">${PAY_MODES.map((m) => `<option>${m}</option>`).join('')}</select></div>
+        <div class="field"><label>Référence (chèque, transaction…)</label><input name="reference"></div>
+      </div>
+      <div class="field"><label>Note</label><input name="note"></div>
+    </form>`, {
+    footer: `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="pay-save">Enregistrer</button>`,
+    onMount: () => {
+      const setMax = () => {
+        const x = ventesOuvertes.find((z) => z.id === $('#pay-vente').value);
+        if (x && !$('#pay-montant').value) $('#pay-montant').value = x.dette;
+        $('#pay-montant').max = x ? x.dette : '';
+      };
+      $('#pay-vente').onchange = () => { $('#pay-montant').value = ''; setMax(); };
+      setMax();
+      $('#pay-save').onclick = async () => {
+        const f = $('#pay-form'), b = Object.fromEntries(new FormData(f).entries());
+        try { await api('/paiements', { method:'POST', body:b }); toast('Paiement enregistré — dette recalculée', 'success'); closeModal(); await loadAll(); route(); }
+        catch (e) { formError(f, e.message); }
+      };
+    },
+  });
+}
+
+/* ============================================================================
+ * VUE AGENTS COMMERCIAUX (comparaison des performances)
+ * ==========================================================================*/
+async function viewAgents(v) {
+  v.innerHTML = '<div class="card">Chargement…</div>';
+  const s = await api('/stats/agents');
+  const medals = ['🥇', '🥈', '🥉'];
+  const maxCa = Math.max(1, ...s.agents.map((a) => a.ca));
+  v.innerHTML = `
+    <div class="toolbar">
+      <span class="muted small">Comparaison des performances — classement par chiffre d'affaires</span>
+      <span class="spacer"></span>
+      ${isAdmin() ? `<button class="btn btn-primary" id="agent-new">${icon('plus', 15)} Nouvel agent</button>` : ''}
+    </div>
+    <div class="card"><h3>${icon('award', 16)} Classement des agents</h3>
+      <div class="tbl-wrap"><table><thead><tr><th></th><th>Agent</th><th class="right">Clients</th><th class="right">Ventes</th>
+        <th class="right">CA</th><th class="right">Encaissé</th><th class="right">Dettes</th><th class="right">Recouvr.</th><th class="right">Panier moyen</th><th></th></tr></thead><tbody>
+        ${s.agents.map((a, i) => `<tr>
+          <td class="rank">${medals[i] || i + 1}</td>
+          <td><b>${esc(a.nom)}</b>${a.actif ? '' : ' <span class="badge gray">inactif</span>'}</td>
+          <td class="right num">${a.nbClients}</td><td class="right num">${a.nbVentes}</td>
+          <td class="right money">${fmtMoney(a.ca)}</td><td class="right money pos">${fmtMoney(a.encaisse)}</td>
+          <td class="right money ${a.dette > 0 ? 'neg' : ''}">${fmtMoney(a.dette)}</td>
+          <td class="right"><span class="badge ${a.tauxRecouvrement >= 80 ? 'green' : a.tauxRecouvrement >= 50 ? 'orange' : 'red'}">${fmtPct(a.tauxRecouvrement)}</span></td>
+          <td class="right money">${fmtMoney(a.panierMoyen)}</td>
+          <td>${isAdmin() ? `<button class="btn btn-ghost btn-sm" data-edit="${a.id}">${icon('edit', 15)}</button>
+            <button class="btn btn-ghost btn-sm" data-del="${a.id}" style="color:var(--red)">${icon('trash', 15)}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucun agent</td></tr>'}
+      </tbody></table></div></div>
+    <div class="grid grid-2" style="margin-top:1rem">
+      <div class="card"><h3>${icon('dash', 16)} Chiffre d'affaires par agent</h3>
+        ${hBars(s.agents.map((a) => ({ label:a.nom, value:a.ca })))}</div>
+      <div class="card"><h3>${icon('cash', 16)} Dettes à recouvrer par agent</h3>
+        ${hBars(s.agents.map((a) => ({ label:a.nom, value:a.dette, color:'var(--red)' })))}</div>
+    </div>
+    <div class="card" style="margin-top:1rem"><h3>${icon('file', 16)} Synthèse consolidée</h3>
+      <div class="kpis" style="margin:0">
+        <div class="kpi"><div class="k-label">CA global</div><div class="k-value">${fmtMoney(s.totaux.ca)}</div></div>
+        <div class="kpi green"><div class="k-label">Encaissé</div><div class="k-value">${fmtMoney(s.totaux.encaisse)}</div></div>
+        <div class="kpi red"><div class="k-label">Dettes</div><div class="k-value">${fmtMoney(s.totaux.dette)}</div></div>
+        <div class="kpi violet"><div class="k-label">Ventes</div><div class="k-value">${s.totaux.nbVentes}</div></div>
+      </div></div>`;
+  if (isAdmin()) {
+    $('#agent-new').onclick = () => openAgentModal();
+    $$('#view [data-edit]').forEach((b) => b.onclick = () => openAgentModal(s.agents.find((a) => a.id === b.dataset.edit)));
+    $$('#view [data-del]').forEach((b) => b.onclick = async () => {
+      if (await confirmDialog('Supprimer l’agent', 'L’agent sera supprimé (uniquement si aucun client ne lui est rattaché). Continuer ?')) {
+        try { await api('/agents/' + b.dataset.del, { method:'DELETE' }); toast('Agent supprimé', 'success'); await loadAll(); route(); }
+        catch (e) { toast(e.message, 'error'); }
+      }
+    });
+  }
+}
+function openAgentModal(existing = null) {
+  openModal(existing ? 'Modifier l’agent' : 'Nouvel agent commercial', `
+    <form id="agent-form">
+      <div class="field"><label>Nom complet *</label><input name="nom" required value="${esc(existing?.nom || '')}"></div>
+      <div class="row">
+        <div class="field"><label>Téléphone</label><input name="telephone" value="${esc(existing?.telephone || '')}"></div>
+        <div class="field"><label>Email</label><input type="email" name="email" value="${esc(existing?.email || '')}"></div>
+      </div>
+      ${existing ? '<div class="field"><label>Actif</label><select name="actif"><option value="1" ' + (existing.actif ? 'selected' : '') + '>Oui</option><option value="0" ' + (!existing.actif ? 'selected' : '') + '>Non</option></select></div>' : ''}
+    </form>`, {
+    footer: `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="agent-save">Enregistrer</button>`,
+    onMount: () => {
+      $('#agent-save').onclick = async () => {
+        const f = $('#agent-form'), b = Object.fromEntries(new FormData(f).entries());
+        if (b.actif !== undefined) b.actif = b.actif === '1';
+        try {
+          if (existing) { await api('/agents/' + existing.id, { method:'PUT', body:b }); toast('Agent modifié', 'success'); }
+          else { await api('/agents', { method:'POST', body:b }); toast('Agent créé', 'success'); }
+          closeModal(); await loadAll(); route();
+        } catch (e) { formError(f, e.message); }
+      };
+    },
+  });
+}
+
+/* ============================================================================
+ * VUE RAPPORTS & EXPORTS
+ * ==========================================================================*/
+function viewRapports(v) {
+  const mk0 = monthKeyOf(TODAY());
+  v.innerHTML = `
+    <div class="report-grid">
+      <div class="card report-card"><h3>${icon('dash', 16)} Synthèse mensuelle</h3>
+        <p>CA du mois, encaissements, dettes créées, détail des factures et des paiements de la période.</p>
+        <div class="field"><label>Mois</label><select id="rp-mois">${monthSelectOptions(24)}</select></div>
+        <div class="row"><button class="btn" id="rp-syn-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="rp-syn-xls">${icon('dl', 15)} Excel</button></div></div>
+      <div class="card report-card"><h3>${icon('cash', 16)} État des dettes</h3>
+        <p>Dettes par client et par facture, avec ancienneté (0–30, 31–60, 61–90, +90 jours) et totaux.</p>
+        <div class="row"><button class="btn" id="rp-det-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="rp-det-xls">${icon('dl', 15)} Excel</button></div></div>
+      <div class="card report-card"><h3>${icon('cart', 16)} Journal des ventes</h3>
+        <p>Toutes les factures d'une période, avec client, agent, montants payés et dettes.</p>
+        <div class="row"><div class="field"><label>Du</label><input type="date" id="rp-vd" value="${mk0}-01"></div>
+          <div class="field"><label>Au</label><input type="date" id="rp-vf" value="${TODAY()}"></div></div>
+        <div class="row"><button class="btn" id="rp-ven-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="rp-ven-xls">${icon('dl', 15)} Excel</button></div></div>
+      <div class="card report-card"><h3>${icon('cash', 16)} Registre des paiements</h3>
+        <p>Encaissements d'une période : reçu, facture, client, mode, référence, montant.</p>
+        <div class="row"><div class="field"><label>Du</label><input type="date" id="rp-pd" value="${mk0}-01"></div>
+          <div class="field"><label>Au</label><input type="date" id="rp-pf" value="${TODAY()}"></div></div>
+        <div class="row"><button class="btn" id="rp-pay-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="rp-pay-xls">${icon('dl', 15)} Excel</button></div></div>
+      <div class="card report-card"><h3>${icon('award', 16)} Performance des agents</h3>
+        <p>CA, encaissements, dettes, taux de recouvrement et panier moyen par agent commercial.</p>
+        <div class="row"><button class="btn" id="rp-ag-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="rp-ag-xls">${icon('dl', 15)} Excel</button></div></div>
+      <div class="card report-card"><h3>${icon('users', 16)} Base clients</h3>
+        <p>Export complet des clients avec totaux d'achats, paiements et dettes calculées.</p>
+        <div class="row"><button class="btn" id="rp-cli-xls">${icon('dl', 15)} Excel</button>
+        <button class="btn" id="rp-cli-pdf">${icon('file', 15)} PDF</button></div></div>
+      <div class="card report-card"><h3>${icon('cog', 16)} Connexions & intégrations</h3>
+        <p style="flex:none">État des liens avec n8n et l'assistant IA :</p>
+        <div class="env-list">
+          <div><span class="status-dot ${state.config.n8n.outboundEnabled ? 'ok' : 'ko'}"></span>Webhooks sortants n8n (événements)</div>
+          <div><span class="status-dot ${state.config.n8n.inboundEnabled ? 'ok' : 'ko'}"></span>Webhook entrant n8n (/api/hooks/n8n)</div>
+          <div><span class="status-dot ${state.config.ai.enabled ? 'ok' : 'ko'}"></span>Assistant IA (${state.config.ai.mode === 'n8n' ? 'agent n8n' : esc(state.config.ai.model)})</div>
+          ${state.config.n8n.baseUrl ? `<div><a href="${esc(state.config.n8n.baseUrl)}" target="_blank" rel="noopener">Ouvrir n8n ${icon('out', 12)}</a></div>` : ''}
+          ${state.config.n8n.librechatUrl ? `<div><a href="${esc(state.config.n8n.librechatUrl)}" target="_blank" rel="noopener">Ouvrir LibreChat ${icon('out', 12)}</a></div>` : ''}
+        </div>
+        ${isAdmin() ? '<div class="row"><button class="btn" id="rp-n8n-test">Tester les webhooks n8n</button></div>' : ''}</div>
+    </div>`;
+  $('#rp-mois').value = mk0;
+  $('#rp-syn-pdf').onclick = () => exportSynthesePDF($('#rp-mois').value);
+  $('#rp-syn-xls').onclick = () => exportSyntheseExcel($('#rp-mois').value);
+  $('#rp-det-pdf').onclick = exportDettesPDF;
+  $('#rp-det-xls').onclick = exportDettesExcel;
+  $('#rp-ven-pdf').onclick = () => exportJournalVentesPDF($('#rp-vd').value, $('#rp-vf').value);
+  $('#rp-ven-xls').onclick = () => exportJournalVentesExcel($('#rp-vd').value, $('#rp-vf').value);
+  $('#rp-pay-pdf').onclick = () => exportPaiementsPDF($('#rp-pd').value, $('#rp-pf').value);
+  $('#rp-pay-xls').onclick = () => exportPaiementsExcel(state.data.paiements.filter((x) => (!$('#rp-pd').value || x.date >= $('#rp-pd').value) && (!$('#rp-pf').value || x.date <= $('#rp-pf').value)));
+  $('#rp-ag-pdf').onclick = exportAgentsPDF;
+  $('#rp-ag-xls').onclick = exportAgentsExcel;
+  $('#rp-cli-xls').onclick = exportClientsExcel;
+  $('#rp-cli-pdf').onclick = exportClientsPDF;
+  if ($('#rp-n8n-test')) $('#rp-n8n-test').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      const r = await api('/n8n/test', { method:'POST' });
+      r.results.forEach((x) => toast(`${x.ok ? '✔' : '✘'} ${x.url} → ${x.status || x.error}`, x.ok ? 'success' : 'error', 5000));
+    } catch (err) { toast(err.message, 'error'); }
+    e.target.disabled = false;
+  };
+}
+
+/* ============================================================================
+ * VUE SUIVI MENSUEL & TRIMESTRES
+ * Règle (Suivi du recouvrement) : CA net = BL + retours du mois ; Reste = part
+ * non payée des BL du mois ; Encaissé = CA net − Reste ; Taux = Encaissé ÷ CA net
+ * ==========================================================================*/
+async function viewMensuel(v) {
+  v.innerHTML = '<div class="card">Chargement du suivi mensuel…</div>';
+  state.viewData.mensuelF = state.viewData.mensuelF || { from:'', to:'' };
+  const F = state.viewData.mensuelF;
+  const qs = `?from=${encodeURIComponent(F.from)}&to=${encodeURIComponent(F.to)}`;
+  const d = await api('/stats/mensuel' + qs);
+  const tot = d.mensuel.reduce((a, r) => ({
+    bl: r2(a.bl + r.bl), retours: r2(a.retours + r.retours), caNet: r2(a.caNet + r.caNet),
+    encaisse: r2(a.encaisse + r.encaisse), encaisseRecu: r2(a.encaisseRecu + r.encaisseRecu), reste: r2(a.reste + r.reste), nb: a.nb + r.nb,
+  }), { bl:0, retours:0, caNet:0, encaisse:0, encaisseRecu:0, reste:0, nb:0 });
+  const tauxG = Math.abs(tot.caNet) > 0.005 ? r2((tot.encaisse / tot.caNet) * 100) : null;
+  const pctG = Math.abs(tot.caNet) > 0.005 ? r2((tot.reste / tot.caNet) * 100) : null;
+  const mRow = (r, isT = false) => `<tr>
+      <td><b>${esc(r.label)}</b></td>
+      <td class="right money">${fmtMoney(r.bl)}</td>
+      <td class="right money ${r.retours > 0 ? 'neg' : ''}">${fmtMoney(r.retours)}</td>
+      <td class="right money">${fmtMoney(r.caNet)}</td>
+      <td class="right money pos">${fmtMoney(r.encaisse)}</td>
+      <td class="right money">${fmtMoney(r.encaisseRecu)}</td>
+      <td class="right money ${r.reste > 0 ? 'neg' : ''}">${fmtMoney(r.reste)}</td>
+      <td class="right">${r.taux == null ? '—' : fmtPct(r.taux)}</td>
+      <td class="right">${r.dettePct == null ? '—' : fmtPct(r.dettePct)}</td>
+      <td class="right">${r.nbVentes}</td></tr>`;
+  const agCols = d.mensuel.map((r) => r.mois);
+  v.innerHTML = `
+    <div class="card">
+      <div class="toolbar">
+        <div class="filters" style="margin:0">
+          <div class="field"><label>Du mois</label><select id="mf-from"><option value="">Début</option>${monthSelectOptions(24)}</select></div>
+          <div class="field"><label>Au mois</label><select id="mf-to"><option value="">Aujourd'hui</option>${monthSelectOptions(24)}</select></div>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn" id="mf-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="mf-xls">${icon('dl', 15)} Excel</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k-label">CA net (BL − retours)</div><div class="k-value">${fmtMoney(tot.caNet)}</div><div class="k-sub">${tot.nb} facture(s) sur la période</div></div>
+        <div class="kpi green"><div class="k-label">Encaissé (calculé)</div><div class="k-value">${fmtMoney(tot.encaisse)}</div><div class="k-sub">Taux ${tauxG == null ? '—' : fmtPct(tauxG)}</div></div>
+        <div class="kpi orange"><div class="k-label">Encaissements reçus</div><div class="k-value">${fmtMoney(tot.encaisseRecu)}</div><div class="k-sub">paiements du mois</div></div>
+        <div class="kpi red"><div class="k-label">Reste dû (dette)</div><div class="k-value">${fmtMoney(tot.reste)}</div><div class="k-sub">% dette ${pctG == null ? '—' : fmtPct(pctG)}</div></div>
+        <div class="kpi violet"><div class="k-label">Retours (avoirs)</div><div class="k-value">${fmtMoney(tot.retours)}</div><div class="k-sub">déduits du CA</div></div>
+      </div>
+      <h3 style="margin:1rem 0 .4rem">${icon('dash', 16)} CA net et encaissé par mois</h3>
+      ${d.mensuel.length ? chartGroupedBars(d.mensuel.map((r) => r.label), [
+        { name:'CA net', data:d.mensuel.map((r) => Math.max(0, r.caNet)), color:'#2563eb' },
+        { name:'Encaissé', data:d.mensuel.map((r) => Math.max(0, r.encaisse)), color:'#16a34a' },
+      ]) : '<div class="empty">Aucune donnée sur la période</div>'}
+      <h3 style="margin:1.2rem 0 .4rem">Détail mensuel</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Mois</th><th class="right">BL</th><th class="right">Retours</th><th class="right">CA net</th>
+        <th class="right">Encaissé</th><th class="right">Reçu</th><th class="right">Reste dû</th><th class="right">Taux</th><th class="right">% dette</th><th class="right">Nb</th></tr></thead><tbody>
+        ${d.mensuel.map((r) => mRow(r)).join('') || '<tr><td colspan="10" class="empty">Aucun mois</td></tr>'}
+        <tr class="badge-row"><td><b>Total</b></td><td class="right money">${fmtMoney(tot.bl)}</td><td class="right money neg">${fmtMoney(tot.retours)}</td>
+          <td class="right money">${fmtMoney(tot.caNet)}</td><td class="right money pos">${fmtMoney(tot.encaisse)}</td><td class="right money">${fmtMoney(tot.encaisseRecu)}</td>
+          <td class="right money neg">${fmtMoney(tot.reste)}</td><td class="right">${tauxG == null ? '—' : fmtPct(tauxG)}</td>
+          <td class="right">${pctG == null ? '—' : fmtPct(pctG)}</td><td class="right">${tot.nb}</td></tr>
+      </tbody></table></div>
+      <h3 style="margin:1.2rem 0 .4rem">Trimestres</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Trimestre</th><th class="right">BL</th><th class="right">Retours</th><th class="right">CA net</th>
+        <th class="right">Encaissé</th><th class="right">Reste dû</th><th class="right">Taux</th><th class="right">% dette</th><th class="right">Nb</th></tr></thead><tbody>
+        ${d.trimestres.map((r) => `<tr><td><b>${esc(r.label)}</b></td><td class="right money">${fmtMoney(r.bl)}</td>
+          <td class="right money ${r.retours > 0 ? 'neg' : ''}">${fmtMoney(r.retours)}</td><td class="right money">${fmtMoney(r.caNet)}</td>
+          <td class="right money pos">${fmtMoney(r.encaisse)}</td><td class="right money ${r.reste > 0 ? 'neg' : ''}">${fmtMoney(r.reste)}</td>
+          <td class="right">${r.taux == null ? '—' : fmtPct(r.taux)}</td><td class="right">${r.dettePct == null ? '—' : fmtPct(r.dettePct)}</td><td class="right">${r.nbVentes}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Aucun trimestre</td></tr>'}
+      </tbody></table></div>
+      <h3 style="margin:1.2rem 0 .4rem">Performance par agent et par mois (CA net)</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Agent</th>${agCols.map(monthLabel).map((l) => `<th class="right">${esc(l)}</th>`).join('')}<th class="right">Total CA net</th><th class="right">Dette</th></tr></thead><tbody>
+        ${d.parAgent.map((a) => `<tr><td><b>${esc(a.agent)}</b></td>
+          ${agCols.map((mk) => `<td class="right money">${fmtMoney(a.mois[mk]?.caNet ?? 0)}</td>`).join('')}
+          <td class="right money">${fmtMoney(a.total.caNet)}</td><td class="right money ${a.total.reste > 0 ? 'neg' : ''}">${fmtMoney(a.total.reste)}</td></tr>`).join('') || '<tr><td colspan="12" class="empty">Aucun agent sur la période</td></tr>'}
+      </tbody></table></div>
+      <p class="small muted" style="margin-top:.6rem">Règle de calcul : CA net = ventes (BL) + retours (avoirs, négatifs) du mois · Reste dû = partie non payée des BL du mois · Encaissé = CA net − Reste dû · Taux = Encaissé ÷ CA net · % dette = Reste ÷ CA net. L'agent vient de l'agent commercial de la vente.</p>
+    </div>`;
+  $('#mf-from').value = F.from; $('#mf-to').value = F.to;
+  $('#mf-from').onchange = (e) => { F.from = e.target.value; route(); };
+  $('#mf-to').onchange = (e) => { F.to = e.target.value; route(); };
+  $('#mf-pdf').onclick = () => exportMensuelPDF(d, tot, tauxG, pctG);
+  $('#mf-xls').onclick = () => exportMensuelExcel(d, tot, tauxG, pctG);
+}
+function exportMensuelPDF(d, tot, tauxG, pctG) {
+  exportPDF('Suivi mensuel & trimestres', `Période : ${d.from ? monthLabel(d.from) : 'début'} → ${d.to ? monthLabel(d.to) : "aujourd'hui"} · CA net ${fmtMoney(tot.caNet)} · encaissé ${fmtMoney(tot.encaisse)}`, `
+    ${pdfKpis([{ l:'CA net', v:fmtMoney(tot.caNet) }, { l:'Encaissé', v:fmtMoney(tot.encaisse) }, { l:'Reste dû', v:fmtMoney(tot.reste) }, { l:'Taux', v:tauxG == null ? '—' : fmtPct(tauxG) }, { l:'% dette', v:pctG == null ? '—' : fmtPct(pctG) }])}
+    ${pdfTable(['Mois', 'BL', 'Retours', 'CA net', 'Encaissé', 'Reçu', 'Reste dû', 'Taux', '% dette'], d.mensuel.map((r) => [r.label, fmtMoney(r.bl), fmtMoney(r.retours), fmtMoney(r.caNet), fmtMoney(r.encaisse), fmtMoney(r.encaisseRecu), fmtMoney(r.reste), r.taux == null ? '—' : fmtPct(r.taux), r.dettePct == null ? '—' : fmtPct(r.dettePct)]))}
+    <h3 style="margin:.8rem 0 .3rem">Trimestres</h3>
+    ${pdfTable(['Trimestre', 'BL', 'Retours', 'CA net', 'Encaissé', 'Reste dû', 'Taux'], d.trimestres.map((r) => [r.label, fmtMoney(r.bl), fmtMoney(r.retours), fmtMoney(r.caNet), fmtMoney(r.encaisse), fmtMoney(r.reste), r.taux == null ? '—' : fmtPct(r.taux)]))}`);
+}
+function exportMensuelExcel(d, tot, tauxG, pctG) {
+  exportXlsx('suivi-mensuel.xlsx', [
+    { name: 'Mensuel', rows: [
+      ['Mois', 'BL', 'Retours', 'CA net', 'Encaissé (calculé)', 'Encaissé reçu', 'Reste dû', 'Taux %', '% dette', 'Nb ventes'],
+      ...d.mensuel.map((r) => [r.label, r.bl, r.retours, r.caNet, r.encaisse, r.encaisseRecu, r.reste, r.taux ?? '', r.dettePct ?? '', r.nbVentes]),
+      ['Total', tot.bl, tot.retours, tot.caNet, tot.encaisse, tot.encaisseRecu, tot.reste, tauxG ?? '', pctG ?? '', tot.nb],
+    ] },
+    { name: 'Trimestres', rows: [
+      ['Trimestre', 'BL', 'Retours', 'CA net', 'Encaissé', 'Reste dû', 'Taux %', '% dette', 'Nb ventes'],
+      ...d.trimestres.map((r) => [r.label, r.bl, r.retours, r.caNet, r.encaisse, r.reste, r.taux ?? '', r.dettePct ?? '', r.nbVentes]),
+    ] },
+    { name: 'Par agent', rows: [
+      ['Agent', ...d.mensuel.map((r) => r.label), 'Total CA net', 'Dette'],
+      ...d.parAgent.map((a) => [a.agent, ...d.mensuel.map((r) => a.mois[r.mois]?.caNet ?? 0), a.total.caNet, a.total.reste]),
+    ] },
+  ]);
+}
+
+/* ============================================================================
+ * VUE RECOUVREMENT : impayés (ancienneté 30/60/90) · espèces en retard · anomalies
+ * ==========================================================================*/
+async function viewRecouvrement(v) {
+  state.viewData.recTab = state.viewData.recTab || 'impayes';
+  state.viewData.recF = state.viewData.recF || { agentId:'', ageMin:'', from:'', to:'', q:'' };
+  const F = state.viewData.recF;
+  const TABS = [
+    ['impayes', `Impayés (retards)`],
+    ['especes', `Espèces en retard`],
+    ['anomalies', `Anomalies`],
+  ];
+  v.innerHTML = `
+    <div class="tabbar">${TABS.map(([id, label]) => `<button class="tab ${state.viewData.recTab === id ? 'active' : ''}" data-tab="${id}">${label}</button>`).join('')}</div>
+    <div id="rec-body"><div class="card">Chargement…</div></div>`;
+  $$('#view .tabbar .tab').forEach((b) => b.onclick = () => { state.viewData.recTab = b.dataset.tab; viewRecouvrement(v); });
+  const body = $('#rec-body');
+  if (state.viewData.recTab === 'impayes') await recImpayes(body, F);
+  else if (state.viewData.recTab === 'especes') await recEspeces(body, F);
+  else await recAnomalies(body, F);
+}
+const recFiltersHtml = (F, withAge = true) => `
+  <div class="filters">
+    <div class="field"><label>Agent</label><select id="rf-agent"><option value="">Tous</option>${agentOptions()}</select></div>
+    ${withAge ? '<div class="field"><label>Âge minimum</label><select id="rf-age"><option value="">Tous</option><option value="30">≥ 30 j</option><option value="60">≥ 60 j</option><option value="90">≥ 90 j</option></select></div>' : ''}
+    <div class="field"><label>Du</label><input type="date" id="rf-from" value="${esc(F.from)}"></div>
+    <div class="field"><label>Au</label><input type="date" id="rf-to" value="${esc(F.to)}"></div>
+    <div class="field" style="flex:1"><label>Recherche</label><input id="rf-q" placeholder="Client, code, n°…" value="${esc(F.q)}"></div>
+  </div>`;
+function bindRecFilters(F, redraw) {
+  $('#rf-agent').value = F.agentId;
+  if ($('#rf-age')) $('#rf-age').value = F.ageMin;
+  $('#rf-from').value = F.from; $('#rf-to').value = F.to; $('#rf-q').value = F.q;
+  $('#rf-agent').onchange = (e) => { F.agentId = e.target.value; redraw(); };
+  if ($('#rf-age')) $('#rf-age').onchange = (e) => { F.ageMin = e.target.value; redraw(); };
+  $('#rf-from').onchange = (e) => { F.from = e.target.value; redraw(); };
+  $('#rf-to').onchange = (e) => { F.to = e.target.value; redraw(); };
+  $('#rf-q').oninput = (e) => { F.q = e.target.value; redraw(); };
+}
+const ageColors3 = [null, '#eab308', '#f97316', '#dc2626'];
+
+async function recImpayes(body, F) {
+  const qs = `?agentId=${encodeURIComponent(F.agentId)}&ageMin=${encodeURIComponent(F.ageMin)}&from=${encodeURIComponent(F.from)}&to=${encodeURIComponent(F.to)}&q=${encodeURIComponent(F.q)}`;
+  const d = await api('/stats/impayes' + qs);
+  const redraw = () => recImpayes(body, F);
+  body.innerHTML = `
+    <div class="card">
+      <div class="toolbar"><span class="muted small">Factures (BL) non soldées — ancienneté : <span class="age-chip">&lt; 30 j</span> <span class="age-chip a1">30–59 j</span> <span class="age-chip a2">60–89 j</span> <span class="age-chip a3">≥ 90 j</span></span>
+        <span class="spacer"></span>
+        <button class="btn" id="ri-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="ri-xls">${icon('dl', 15)} Excel</button></div>
+      ${recFiltersHtml(F)}
+      <div class="kpis">
+        <div class="kpi red"><div class="k-label">Total impayé</div><div class="k-value">${fmtMoney(d.total)}</div><div class="k-sub">${d.nb} facture(s) ouverte(s)</div></div>
+        <div class="kpi orange"><div class="k-label">Retard ≥ 60 j</div><div class="k-value">${fmtMoney(d.vieillessement[2].sum + d.vieillessement[3].sum)}</div><div class="k-sub">60–89 j + ≥ 90 j</div></div>
+        <div class="kpi"><div class="k-label">Clients concernés</div><div class="k-value">${d.parClient.length}</div><div class="k-sub">portefeuille visible</div></div>
+      </div>
+      <h3 style="margin:.9rem 0 .4rem">Vieillessement des impayés</h3>
+      ${hBars(d.vieillessement.map((b, i) => ({ label:b.label, value:b.sum, color:ageColors3[i] || 'var(--green)' })))}
+      <h3 style="margin:1.1rem 0 .4rem">Impayés par client</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Client</th><th>Code</th><th>Agent</th><th class="right">Dette</th><th class="right">Factures</th><th>Ancienneté max</th></tr></thead><tbody>
+        ${d.parClient.map((c) => `<tr class="rowlink" onclick="location.hash='#/clients/${c.clientId}'"><td><b>${esc(c.clientNom)}</b></td><td>${esc(c.clientCode)}</td><td>${esc(c.agentNom)}</td>
+          <td class="right money neg">${fmtMoney(c.dette)}</td><td class="right">${c.nb}</td><td>${ageChip(c.ageMax, c.ageClass)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">🎉 Aucun impayé</td></tr>'}
+      </tbody></table></div>
+      <h3 style="margin:1.1rem 0 .4rem">Factures impayées (par ancienneté)</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Agent</th><th class="right">Total</th><th class="right">Payé</th><th class="right">Avoirs</th><th class="right">Reste dû</th><th>Âge</th></tr></thead><tbody>
+        ${d.factures.map((f) => `<tr class="rowlink" onclick="openVenteDetail('${f.id}')"><td><b>${esc(f.numero)}</b></td><td>${fmtDate(f.date)}</td><td>${esc(f.clientNom)}</td><td>${esc(f.agentNom)}</td>
+          <td class="right money">${fmtMoney(f.total)}</td><td class="right money pos">${fmtMoney(f.paye)}</td><td class="right money pos">${fmtMoney(f.credits)}</td>
+          <td class="right money neg">${fmtMoney(f.dette)}</td><td>${ageChip(f.age, f.ageClass)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Aucune facture impayée</td></tr>'}
+      </tbody></table></div>
+      <p class="small muted" style="margin-top:.6rem">La période « du … au … » s'applique aux dates de facture. Paiements et retours (avoirs) soldent les BL du plus ancien au plus récent (FIFO).</p>
+    </div>`;
+  bindRecFilters(F, redraw);
+  $('#ri-pdf').onclick = () => exportPDF('Impayés — recouvrement', `${d.nb} facture(s) · total ${fmtMoney(d.total)} · retard ≥ 60 j : ${fmtMoney(d.vieillessement[2].sum + d.vieillessement[3].sum)}`, `
+    ${pdfTable(['N°', 'Date', 'Client', 'Agent', 'Total', 'Payé', 'Avoirs', 'Reste dû', 'Âge (j)'], d.factures.map((f) => [f.numero, fmtDate(f.date), f.clientNom, f.agentNom, fmtMoney(f.total), fmtMoney(f.paye), fmtMoney(f.credits), fmtMoney(f.dette), f.age]))}
+    <h3 style="margin:.8rem 0 .3rem">Par client</h3>
+    ${pdfTable(['Client', 'Agent', 'Dette', 'Factures', 'Âge max (j)'], d.parClient.map((c) => [c.clientNom, c.agentNom, fmtMoney(c.dette), c.nb, c.ageMax]))}`);
+  $('#ri-xls').onclick = () => exportXlsx('impayes.xlsx', [
+    { name:'Factures', rows: [['N°', 'Date', 'Client', 'Code', 'Agent', 'Total', 'Payé', 'Avoirs', 'Reste dû', 'Âge (j)', 'Classe'], ...d.factures.map((f) => [f.numero, f.date, f.clientNom, f.clientCode, f.agentNom, f.total, f.paye, f.credits, f.dette, f.age, f.ageClass || '-30j'])] },
+    { name:'Par client', rows: [['Client', 'Code', 'Agent', 'Dette', 'Factures', 'Âge max'], ...d.parClient.map((c) => [c.clientNom, c.clientCode, c.agentNom, c.dette, c.nb, c.ageMax])] },
+  ]);
+}
+
+async function recEspeces(body, F) {
+  const qs = `?agentId=${encodeURIComponent(F.agentId)}&q=${encodeURIComponent(F.q)}`;
+  const d = await api('/stats/especes' + qs);
+  const redraw = () => recEspeces(body, F);
+  body.innerHTML = `
+    <div class="card">
+      <div class="toolbar"><span class="muted small">Clients <b>habituellement en espèces</b> (au moins ${d.seuil} paiements en espèces) <b>et en retard</b> aujourd'hui (dette &gt; 0). Seuil réglable : <code>CASH_MIN_PAYMENTS</code>.</span>
+        <span class="spacer"></span>
+        <button class="btn" id="re-pdf">${icon('file', 15)} PDF</button>
+        <button class="btn" id="re-xls">${icon('dl', 15)} Excel</button></div>
+      ${recFiltersHtml(F, false)}
+      <div class="kpis">
+        <div class="kpi red"><div class="k-label">Dette totale du groupe</div><div class="k-value">${fmtMoney(d.total)}</div><div class="k-sub">${d.nb} client(s) à surveiller</div></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Client</th><th>Code</th><th>Téléphone</th><th>Agent</th><th class="right">Paiements espèces</th><th class="right">Total espèces</th><th>Dernier paiement</th><th class="right">Impayés</th><th class="right">Dette</th><th>Ancienneté</th></tr></thead><tbody>
+        ${d.clients.map((c) => `<tr class="rowlink" onclick="location.hash='#/clients/${c.clientId}'"><td><b>${esc(c.nom)}</b></td><td>${esc(c.code)}</td><td>${esc(c.telephone) || '—'}</td><td>${esc(c.agentNom)}</td>
+          <td class="right">${c.nbPaiementsEspeces}</td><td class="right money pos">${fmtMoney(c.totalEspeces)}</td><td>${fmtDate(c.dernierPaiement)}</td>
+          <td class="right">${c.nbImpayes}</td><td class="right money neg">${fmtMoney(c.dette)}</td><td>${ageChip(c.ageMax, c.ageClass)}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucun client « espèces » en retard — ou seuil trop haut pour vos données</td></tr>'}
+      </tbody></table></div>
+      <p class="small muted" style="margin-top:.6rem">Un client qui paie d'habitude comptant et se met en retard est un signal de recouvrement prioritaire : la liste aide à le repérer immédiatement.</p>
+    </div>`;
+  bindRecFilters(F, redraw);
+  $('#re-pdf').onclick = () => exportPDF('Espèces en retard', `Clients habituellement en espèces (≥ ${d.seuil} paiements) et en retard · dette totale ${fmtMoney(d.total)}`, `
+    ${pdfTable(['Client', 'Code', 'Agent', 'Paiements espèces', 'Total espèces', 'Dernier paiement', 'Impayés', 'Dette', 'Âge max (j)'], d.clients.map((c) => [c.nom, c.code, c.agentNom, c.nbPaiementsEspeces, fmtMoney(c.totalEspeces), fmtDate(c.dernierPaiement), c.nbImpayes, fmtMoney(c.dette), c.ageMax]))}`);
+  $('#re-xls').onclick = () => exportXlsx('especes-retard.xlsx', [
+    { name:'Espèces en retard', rows: [['Client', 'Code', 'Téléphone', 'Agent', 'Nb paiements espèces', 'Total espèces', 'Dernier paiement', 'Impayés', 'Dette', 'Âge max'], ...d.clients.map((c) => [c.nom, c.code, c.telephone, c.agentNom, c.nbPaiementsEspeces, c.totalEspeces, c.dernierPaiement || '', c.nbImpayes, c.dette, c.ageMax])] },
+  ]);
+}
+
+const SEV_BADGE = { haute:'<span class="badge red">haute</span>', moyenne:'<span class="badge orange">moyenne</span>', faible:'<span class="badge yellow">faible</span>' };
+const ANO_LABEL = { doublon:'Client en doublon', sans_agent:'Client sans agent', remise:'Remise excessive', date_future:'Date dans le futur', surpaiement:'Surpaiement', paiement_orphelin:'Paiement orphelin', retour_excessif:'Retour excessif', retard_critique:'Retard critique' };
+async function recAnomalies(body, F) {
+  const d = await api('/stats/anomalies');
+  body.innerHTML = `
+    <div class="card">
+      <div class="toolbar"><span class="muted small">Contrôles automatiques de qualité des données et retards critiques (≥ ${d.seuilRetard} jours) — vérifiez-les régulièrement.</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" id="ra-refresh">${icon('dl', 14)} Revérifier</button>
+        <button class="btn" id="ra-pdf">${icon('file', 15)} PDF</button></div>
+      ${d.nb === 0 ? '<div class="empty">✅ Aucune anomalie détectée — données propres.</div>' : `
+      <div class="tbl-wrap"><table><thead><tr><th>Gravité</th><th>Type</th><th>Détail</th></tr></thead><tbody>
+        ${d.anomalies.map((a) => `<tr><td>${SEV_BADGE[a.severite] || esc(a.severite)}</td><td><b>${esc(ANO_LABEL[a.type] || a.type)}</b></td><td>${esc(a.message)}</td></tr>`).join('')}
+      </tbody></table></div>`}
+    </div>`;
+  $('#ra-refresh').onclick = () => recAnomalies(body, F);
+  $('#ra-pdf').onclick = () => exportPDF('Anomalies de données', `${d.nb} anomalie(s) — seuil retard critique : ${d.seuilRetard} jours`, `
+    ${pdfTable(['Gravité', 'Type', 'Détail'], d.anomalies.map((a) => [a.severite, ANO_LABEL[a.type] || a.type, a.message]))}`);
+}
+
+/* ============================================================================
+ * VUE JOURNAL D'ACTIVITÉ (admin)
+ * ==========================================================================*/
+async function viewJournal(v) {
+  state.viewData.journalLimit = state.viewData.journalLimit || 300;
+  v.innerHTML = '<div class="card">Chargement du journal…</div>';
+  const d = await api('/journal?limit=' + state.viewData.journalLimit);
+  const fmtTs = (ts) => { const x = new Date(ts); return x.toLocaleDateString('fr-FR') + ' ' + x.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }); };
+  v.innerHTML = `
+    <div class="card">
+      <div class="toolbar"><span class="muted small">Toutes les opérations (connexions, créations, modifications, suppressions, imports, actions n8n) — les plus récentes d'abord.</span>
+        <span class="spacer"></span>
+        <div class="field" style="margin:0"><select id="jl-limit">
+          ${[100, 300, 1000].map((n) => `<option value="${n}" ${state.viewData.journalLimit === n ? 'selected' : ''}>${n} dernières</option>`).join('')}
+        </select></div>
+        <button class="btn" id="jl-xls">${icon('dl', 15)} Excel</button>
+        <button class="btn btn-sm" id="jl-refresh">${icon('dl', 14)} Actualiser</button></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Date & heure</th><th>Qui</th><th>Action</th><th>Détail</th></tr></thead><tbody>
+      ${d.map((e) => `<tr><td style="white-space:nowrap">${fmtTs(e.ts)}</td><td><b>${esc(e.actor)}</b></td>
+        <td>${esc(e.action)}</td><td class="small muted">${esc(e.detail)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Journal vide</td></tr>'}
+    </tbody></table></div></div>`;
+  $('#jl-limit').onchange = (e) => { state.viewData.journalLimit = Number(e.target.value); viewJournal(v); };
+  $('#jl-refresh').onclick = () => viewJournal(v);
+  $('#jl-xls').onclick = () => exportXlsx('journal.xlsx', [
+    { name:'Journal', rows: [['Date', 'Qui', 'Action', 'Détail'], ...d.map((e) => [fmtTs(e.ts), e.actor, e.action, e.detail])] },
+  ]);
+}
+
+/* ============================================================================
+ * VUE UTILISATEURS (admin)
+ * ==========================================================================*/
+function viewUsers(v) {
+  v.innerHTML = `
+    <div class="card">
+      <div class="toolbar"><span class="muted small">Comptes d'accès — rôle <b>admin</b> : tout · rôle <b>user</b> : saisie des ventes, clients, paiements (sans suppression ni gestion des comptes).
+        Rattaché à un <b>agent</b>, un utilisateur ne voit que les clients de cet agent (et leurs ventes/paiements), comme un lecteur « Suivi du recouvrement ».</span>
+        <span class="spacer"></span><button class="btn btn-primary" id="user-new">${icon('plus', 15)} Nouvel utilisateur</button></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Identifiant</th><th>Nom</th><th>Rôle</th><th>Agent (portefeuille)</th><th>Statut</th><th>Créé le</th><th></th></tr></thead><tbody>
+        ${state.data.users.map((u) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.name)}</td>
+          <td><span class="badge ${u.role === 'admin' ? 'orange' : 'gray'}">${u.role}</span></td>
+          <td>${u.role === 'admin' ? '— (tout)' : (u.agentNom ? `<span class="badge green">${esc(u.agentNom)}</span>` : '<span class="badge gray">tous les agents</span>')}</td>
+          <td><span class="badge ${u.actif ? 'green' : 'red'}">${u.actif ? 'actif' : 'désactivé'}</span></td>
+          <td>${fmtDate(u.createdAt?.slice(0, 10))}</td>
+          <td><button class="btn btn-ghost btn-sm" data-edit="${u.id}">${icon('edit', 15)}</button>
+              <button class="btn btn-ghost btn-sm" data-del="${u.id}" style="color:var(--red)">${icon('trash', 15)}</button></td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  $('#user-new').onclick = () => openUserModal();
+  $$('#view [data-edit]').forEach((b) => b.onclick = () => openUserModal(state.data.users.find((u) => u.id === b.dataset.edit)));
+  $$('#view [data-del]').forEach((b) => b.onclick = async () => {
+    const u = state.data.users.find((z) => z.id === b.dataset.del);
+    if (await confirmDialog('Supprimer l’utilisateur', `Supprimer le compte <b>${esc(u.username)}</b> ?`)) {
+      try { await api('/users/' + u.id, { method:'DELETE' }); toast('Utilisateur supprimé', 'success'); await loadAll(); route(); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+  });
+}
+function openUserModal(existing = null) {
+  openModal(existing ? `Modifier ${esc(existing.username)}` : 'Nouvel utilisateur', `
+    <form id="user-form">
+      <div class="row">
+        <div class="field"><label>Identifiant *</label><input name="username" required ${existing ? 'disabled value="' + esc(existing.username) + '"' : 'placeholder="ex : fatou.vendeuse"'} pattern="[a-zA-Z0-9._-]{3,}"></div>
+        <div class="field"><label>Nom affiché</label><input name="name" value="${esc(existing?.name || '')}"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Rôle *</label><select name="role" id="user-role"><option value="user" ${existing?.role === 'user' ? 'selected' : ''}>Utilisateur</option>
+          <option value="admin" ${existing?.role === 'admin' ? 'selected' : ''}>Administrateur</option></select></div>
+        <div class="field"><label>${existing ? 'Nouveau mot de passe (vide = inchangé)' : 'Mot de passe * (6 caractères min)'}</label>
+          <input type="password" name="password" ${existing ? '' : 'required'} minlength="6" autocomplete="new-password"></div>
+      </div>
+      <div class="field" id="user-agent-wrap"><label>Agent rattaché (portefeuille visible — rôle utilisateur uniquement)</label>
+        <select name="agentId" id="user-agent"><option value="">— tous les agents (tout voir) —</option>
+          ${agentOptions(existing?.agentId || '')}</select>
+        <p class="small muted">S'il est rattaché, l'utilisateur ne voit que les clients de cet agent, leurs factures et leurs paiements — filtrage effectué côté serveur.</p></div>
+      ${existing ? '<div class="field"><label>Compte</label><select name="actif"><option value="1" ' + (existing.actif ? 'selected' : '') + '>Actif</option><option value="0" ' + (!existing.actif ? 'selected' : '') + '>Désactivé</option></select></div>' : ''}
+    </form>`, {
+    footer: `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="user-save">Enregistrer</button>`,
+    onMount: () => {
+      const syncAgent = () => { $('#user-agent-wrap').style.display = $('#user-role').value === 'admin' ? 'none' : ''; };
+      $('#user-role').onchange = syncAgent; syncAgent();
+      $('#user-save').onclick = async () => {
+        const f = $('#user-form'), b = Object.fromEntries(new FormData(f).entries());
+        if (b.actif !== undefined) b.actif = b.actif === '1';
+        if (!b.password) delete b.password;
+        if (b.role === 'admin') delete b.agentId; else if (!b.agentId) b.agentId = '';
+        try {
+          if (existing) { await api('/users/' + existing.id, { method:'PUT', body:b }); toast('Utilisateur modifié', 'success'); }
+          else { await api('/users', { method:'POST', body:b }); toast('Utilisateur créé', 'success'); }
+          closeModal(); await loadAll(); route();
+        } catch (e) { formError(f, e.message); }
+      };
+    },
+  });
+}
+
+/* ============================================================================
+ * VUE PARAMÈTRES
+ * ==========================================================================*/
+function viewParametres(v) {
+  const c = state.config;
+  v.innerHTML = `
+    <div class="grid grid-2">
+      <div class="card"><h3>${icon('dash', 16)} Application</h3>
+        <div class="env-list">
+          <div>Nom : <b>${esc(c.appName)}</b> · version ${esc(c.version)}</div>
+          <div>Interface : ${esc(c.currency)} (modifiable ci-dessous)</div>
+        </div>
+        <div class="field" style="margin-top:.7rem"><label>Devise d'affichage</label>
+          <select id="opt-currency">${['EUR','USD','XOF','XAF','MAD','CHF','CAD','GBP','NGN'].map((x) => `<option ${x === CURRENCY ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+        <p class="small muted">La devise par défaut se règle côté serveur avec <code>APP_CURRENCY</code>.</p></div>
+      <div class="card"><h3>${icon('cog', 16)} n8n — automatisations</h3>
+        <div class="env-list">
+          <div><span class="status-dot ${c.n8n.outboundEnabled ? 'ok' : 'ko'}"></span>Webhooks sortants : chaque vente, paiement ou client est poussé vers vos workflows n8n.</div>
+          <div><span class="status-dot ${c.n8n.inboundEnabled ? 'ok' : 'ko'}"></span>Webhook entrant <code>/api/hooks/n8n</code> : n8n peut créer des clients/ventes/paiements et consulter les dettes.</div>
+          <div>Variables : <code>N8N_WEBHOOK_URL*</code>, <code>N8N_INBOUND_TOKEN</code>, <code>N8N_WEBHOOK_SECRET</code> — voir README-MODIFICATIONS.md</div>
+        </div>
+        <div class="row" style="margin-top:.7rem">
+          ${c.n8n.baseUrl ? `<a class="btn" href="${esc(c.n8n.baseUrl)}" target="_blank" rel="noopener">Ouvrir n8n ${icon('out', 14)}</a>` : ''}
+          ${isAdmin() ? '<button class="btn" id="opt-n8n-test">Tester les webhooks</button>' : ''}</div></div>
+      <div class="card"><h3>${icon('bot', 16)} Assistant IA</h3>
+        <div class="env-list">
+          <div><span class="status-dot ${c.ai.enabled ? 'ok' : 'ko'}"></span>Mode : <b>${c.ai.mode === 'n8n' ? 'agent n8n' : 'endpoint compatible OpenAI'}</b>${c.ai.mode !== 'n8n' ? ` · modèle <code>${esc(c.ai.model)}</code>` : ''}</div>
+          <div>${c.ai.enabled ? 'L’assistant est disponible via le bouton 🤖 en bas à droite.' : 'Non configuré : renseignez <code>AI_API_URL</code>/<code>AI_API_KEY</code> ou <code>N8N_AI_WEBHOOK_URL</code> (mode n8n) dans le .env puis redémarrez.'}</div>
+          <div>Compatible LibreChat : pointez <code>AI_API_URL</code> vers un proxy OpenAI (ex. LiteLLM) partageant les mêmes modèles, ou pilotez l’IA par n8n.</div>
+        </div>
+        <div class="row" style="margin-top:.7rem"><button class="btn btn-primary" id="opt-ai-open">Ouvrir le chat IA</button>
+          ${c.n8n.librechatUrl ? `<a class="btn" href="${esc(c.n8n.librechatUrl)}" target="_blank" rel="noopener">Ouvrir LibreChat ${icon('out', 14)}</a>` : ''}</div></div>
+      <div class="card"><h3>${icon('file', 16)} Données & sécurité</h3>
+        <div class="env-list">
+          <div>Persistance : fichier <code>data/db.json</code> (sauvegarde automatique <code>db.json.bak</code>).</div>
+          <div>Docker : montez un volume sur <code>/app/data</code> pour conserver vos données.</div>
+          <div>Sessions : jetons signés HMAC, durée <code>SESSION_HOURS</code> heures.</div>
+          <div>Journal d'activité : <code>JOURNAL_MAX</code> lignes · seuil espèces : <code>CASH_MIN_PAYMENTS</code> · ancienneté : <code>AGE_YELLOW_DAYS</code>/<code>AGE_ORANGE_DAYS</code>/<code>AGE_RED_DAYS</code>.</div>
+          <div>Production : définissez impérativement <code>APP_SECRET</code> et changez <code>ADMIN_PASSWORD</code>.</div>
+          <div>Comptes & rôles : gérés dans l'onglet Utilisateurs (admin uniquement).</div>
+        </div></div>
+      ${isAdmin() ? `<div class="card" style="grid-column:1/-1"><h3>${icon('dl', 16)} Import CSV (coller depuis Excel)</h3>
+        <div class="filters">
+          <div class="field"><label>Type d'import</label><select id="imp-kind">
+            <option value="clients">Clients (nom, code, telephone, email, adresse, agent)</option>
+            <option value="ventes">Ventes (date, client, designation, qte, pu, agent, remise, note)</option>
+            <option value="paiements">Paiements (date, client, montant, mode, reference, vente)</option>
+          </select></div>
+          <div class="field" style="flex:1;min-width:260px"><label>Données CSV (séparateur , ou ; — en-tête obligatoire)</label>
+            <input type="file" id="imp-file" accept=".csv,.txt" style="padding:.3rem"></div>
+        </div>
+        <div class="field"><textarea id="imp-csv" rows="5" placeholder="nom;code;telephone;agent&#10;Nouveau Client;C-100;0700000000;Sophie Martin" style="font-family:monospace;font-size:.8rem"></textarea></div>
+        <p class="small muted">Les clients déjà connus (même nom ou même code) sont ignorés. Ventes : une ligne = une vente d'un article. Paiements : encaissement FIFO si aucun n° de facture. Tout est consigné dans le journal d'activité.</p>
+        <div class="row" style="margin-top:.6rem"><button class="btn btn-primary" id="imp-run">${icon('plus', 15)} Lancer l'import</button></div>
+        <div id="imp-result" style="margin-top:.6rem"></div></div>` : ''}
+    </div>`;
+  $('#opt-currency').onchange = (e) => { CURRENCY = e.target.value; localStorage.setItem('gc_currency', CURRENCY); toast('Devise : ' + CURRENCY, 'success'); route(); };
+  $('#opt-ai-open').onclick = toggleAi;
+  if ($('#imp-file')) $('#imp-file').onchange = async (e) => {
+    const f = e.target.files?.[0];
+    if (f) $('#imp-csv').value = await f.text();
+  };
+  if ($('#imp-run')) $('#imp-run').onclick = async (e) => {
+    const kind = $('#imp-kind').value, csv = $('#imp-csv').value;
+    if (!csv.trim()) return toast('Collez d’abord un CSV (ou choisissez un fichier)', 'error');
+    e.target.disabled = true;
+    try {
+      const r = await api('/import', { method:'POST', body: { kind, csv } });
+      $('#imp-result').innerHTML = `<div class="badge green">✔ Import ${esc(r.kind)} : ${r.creees} créée(s), ${r.ignorees} ignorée(s)</div>` +
+        (r.erreurs.length ? `<div class="form-error" style="margin-top:.5rem">${r.erreurs.map(esc).join('<br>')}</div>` : '');
+      toast(`Import ${r.kind} : ${r.creees} créée(s)`, r.creees ? 'success' : 'info', 4000);
+      await loadAll(); route();
+    } catch (err) { toast(err.message, 'error', 5000); }
+    e.target.disabled = false;
+  };
+  if ($('#opt-n8n-test')) $('#opt-n8n-test').onclick = async (e) => {
+    e.target.disabled = true;
+    try { const r = await api('/n8n/test', { method:'POST' }); r.results.forEach((x) => toast(`${x.ok ? '✔' : '✘'} ${x.url} → ${x.status || x.error}`, x.ok ? 'success' : 'error', 5000)); }
+    catch (err) { toast(err.message, 'error'); }
+    e.target.disabled = false;
+  };
+}
+
+/* ============================================================================
+ * ASSISTANT IA (drawer)
+ * ==========================================================================*/
+function toggleAi() { $('#ai-drawer').classList.toggle('open'); }
+function bindAiDrawer() {
+  const d = $('#ai-drawer');
+  if (d.dataset.bound) return;
+  d.dataset.bound = '1';
+  d.innerHTML = `
+    <div class="ai-head">${icon('bot', 20)}<b>Assistant IA</b>
+      <span class="small" style="color:#94a3b8">${state.config.ai.mode === 'n8n' ? 'via n8n' : esc(state.config.ai.model)}</span>
+      <button class="btn btn-ghost btn-sm" id="ai-close" style="color:#94a3b8">${icon('x')}</button></div>
+    <div class="ai-msgs" id="ai-msgs">
+      <div class="ai-msg bot">Bonjour 👋 Je suis votre assistant de gestion. Je peux analyser le chiffre d'affaires, les encaissements, les dettes et la performance de vos agents. Posez-moi une question !</div></div>
+    <div class="ai-foot">
+      <label class="ai-ctx"><input type="checkbox" id="ai-ctx" ${state.config.ai.includeContext ? 'checked' : ''}> Joindre mes données de gestion au contexte (CA, dettes, agents)</label>
+      <div class="ai-input"><textarea id="ai-text" placeholder="Ex : Quel est le total des dettes ? Qui a le meilleur taux de recouvrement ?"></textarea>
+        <button class="btn btn-primary" id="ai-send" title="Envoyer">${icon('out', 16)}</button></div></div>`;
+  $('#ai-close').onclick = toggleAi;
+  $('#ai-fab').onclick = toggleAi;
+  $('#ai-send').onclick = aiSend;
+  $('#ai-text').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); } };
+}
+function aiAppend(role, text, cls = '') {
+  const el = document.createElement('div');
+  el.className = `ai-msg ${role} ${cls}`;
+  el.textContent = text;
+  $('#ai-msgs').appendChild(el);
+  $('#ai-msgs').scrollTop = 1e9;
+  return el;
+}
+async function aiSend() {
+  const t = $('#ai-text'), txt = t.value.trim();
+  if (!txt || state.ai.busy) return;
+  t.value = '';
+  aiAppend('user', txt);
+  state.ai.messages.push({ role:'user', content: txt });
+  state.ai.busy = true;
+  const el = aiAppend('bot', 'Réflexion…');
+  try {
+    const r = await api('/ai/chat', { method:'POST', body:{ messages: state.ai.messages, includeContext: $('#ai-ctx').checked } });
+    state.ai.messages.push({ role:'assistant', content: r.answer });
+    el.textContent = r.answer;
+  } catch (e) { el.classList.add('err'); el.textContent = e.message; }
+  state.ai.busy = false;
+}
+
+/* ============================================================================
+ * EXPORTS — classeur Excel (.xlsx) généré sans bibliothèque
+ * ==========================================================================*/
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c; } return t; })();
+const crc32 = (u8) => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const u8cat = (arr) => { const out = new Uint8Array(arr.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of arr) { out.set(x, o); o += x.length; } return out; };
+const u16b = (v) => new Uint8Array([v & 255, (v >>> 8) & 255]);
+const u32b = (v) => new Uint8Array([v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]);
+const encTxt = new TextEncoder();
+const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const colName = (i) => { let s = ''; i++; while (i) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; };
+
+function zipStore(files) {
+  const parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = encTxt.encode(f.name), data = f.data, crc = crc32(data);
+    const lh = [u32b(0x04034b50), u16b(20), u16b(0), u16b(0), u16b(0x2821), u16b(0x57B7), u32b(crc), u32b(data.length), u32b(data.length), u16b(name.length), u16b(0)];
+    parts.push(u8cat(lh), name, data);
+    central.push(u8cat([u32b(0x02014b50), u16b(20), u16b(20), u16b(0), u16b(0), u16b(0x2821), u16b(0x57B7), u32b(crc), u32b(data.length), u32b(data.length), u16b(name.length), u16b(0), u16b(0), u16b(0), u16b(0), u32b(0), u32b(offset)]), name);
+    offset += u8cat(lh).length + name.length + data.length;
+  }
+  const cd = u8cat(central);
+  const eocd = u8cat([u32b(0x06054b50), u16b(0), u16b(0), u16b(files.length), u16b(files.length), u32b(cd.length), u32b(offset), u16b(0)]);
+  return u8cat([...parts, cd, eocd]);
+}
+function xlsxSheet(rows) {
+  const body = rows.map((row, ri) => `<row r="${ri + 1}">` + row.map((v, ci) => {
+    const ref = `${colName(ci)}${ri + 1}`;
+    if (v === '' || v === null || v === undefined) return '';
+    if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}" s="${ri === 0 ? 1 : 2}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr" s="${ri === 0 ? 1 : 0}"><is><t xml:space="preserve">${escXml(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+}
+function buildXlsx(sheets) {
+  const X = (s) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${s}`;
+  const files = [
+    { name:'[Content_Types].xml', data: encTxt.encode(X(`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`)) },
+    { name:'_rels/.rels', data: encTxt.encode(X(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`)) },
+    { name:'xl/workbook.xml', data: encTxt.encode(X(`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${escXml(s.name.slice(0, 31).replace(/[\\/*?:[\]]/g, ''))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`)) },
+    { name:'xl/_rels/workbook.xml.rels', data: encTxt.encode(X(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`)) },
+    { name:'xl/styles.xml', data: encTxt.encode(X(`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E40AF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf fontId="0" fillId="0" borderId="0" xfId="0"/><xf fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf fontId="0" fillId="0" borderId="0" xfId="0" numFmtId="164" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`)) },
+    ...sheets.map((s, i) => ({ name:`xl/worksheets/sheet${i + 1}.xml`, data: encTxt.encode(xlsxSheet(s.rows)) })),
+  ];
+  return zipStore(files);
+}
+function download(filename, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportXlsx(filename, sheets) {
+  download(filename, new Blob([buildXlsx(sheets)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  toast('Fichier Excel téléchargé : ' + filename, 'success');
+}
+
+/* ============================================================================
+ * EXPORTS — PDF via document d'impression (Enregistrer au format PDF)
+ * ==========================================================================*/
+function exportPDF(title, subtitle, blocks) {
+  const f = $('#print-frame');
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Impression bloquée par le navigateur', 'error'); } };
+  f.srcdoc = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    @page{size:A4;margin:14mm}
+    body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;font-size:12px;margin:0}
+    .head{display:flex;gap:12px;align-items:center;border-bottom:3px solid #2563eb;padding-bottom:10px;margin-bottom:14px}
+    .logo{width:44px;height:44px;border-radius:10px;background:#2563eb;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center}
+    h1{font-size:19px;margin:0} .sub{color:#64748b;margin:2px 0 0;font-size:11px}
+    h2{font-size:13px;margin:16px 0 6px;color:#1e3a8a}
+    table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+    th{background:#1e40af;color:#fff;text-align:left;padding:5px 7px;font-size:10.5px}
+    td{padding:4px 7px;border-bottom:1px solid #dbe3ee}
+    tr:nth-child(even) td{background:#f4f7fb}
+    .num{text-align:right;font-variant-numeric:tabular-nums}
+    .kpis{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+    .kpi{border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;min-width:130px}
+    .kpi b{display:block;font-size:14px;color:#1d4ed8}
+    .kpi span{font-size:9.5px;color:#64748b;text-transform:uppercase}
+    footer{margin-top:18px;border-top:1px solid #cbd5e1;padding-top:6px;color:#64748b;font-size:9.5px}
+  </style></head><body>
+    <div class="head"><div class="logo">G</div><div><h1>${esc(title)}</h1><p class="sub">${esc(subtitle || '')}</p></div></div>
+    ${blocks}
+    <footer>${esc(state.config?.appName || 'GestiPro')} — document généré le ${new Date().toLocaleString('fr-FR')} par ${esc(state.auth?.user?.name || '')} · Exportez-le en PDF via « Enregistrer au format PDF » de la fenêtre d'impression.</footer>
+  </body></html>`;
+}
+const pdfKpis = (list) => `<div class="kpis">${list.map((k) => `<div class="kpi"><span>${esc(k.l)}</span><b>${esc(k.v)}</b></div>`).join('')}</div>`;
+const pdfTable = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th class="${i > 0 && /Total|Payé|Dette|Montant|CA|Encaissé|Qté|P\.U\.|S-?total|Achats|Dette/i.test(h) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i > 0 && typeof c === 'object' && c.num ? 'num' : ''}">${esc(typeof c === 'object' ? c.v : c)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9">—</td></tr>'}</tbody></table>`;
+
+/* ------------------------- générateurs de rapports ---------------------- */
+const ventesOfMonth = (mk) => state.data.ventes.filter((x) => monthKeyOf(x.date) === mk);
+const paiementsOfMonth = (mk) => state.data.paiements.filter((x) => monthKeyOf(x.date) === mk);
+const detteClients = () => state.data.clients.filter((c) => c.dette > 0.009).sort((a, b) => b.dette - a.dette);
+const facturesOuvertes = () => state.data.ventes.filter((x) => x.dette > 0.009)
+  .map((x) => ({ ...x, jours: Math.floor((Date.now() - new Date(x.date + 'T00:00:00')) / 86400000) }));
+
+function exportSynthesePDF(mk) {
+  const ventes = ventesOfMonth(mk), pays = paiementsOfMonth(mk);
+  const ca = r2(ventes.reduce((s, x) => s + x.total, 0)), enc = r2(pays.reduce((s, x) => s + x.montant, 0));
+  exportPDF('Synthèse mensuelle', `${state.config.appName} · Période : ${monthLabel(mk)} (${ventes.length} facture(s), ${pays.length} paiement(s))`, `
+    ${pdfKpis([
+      { l:'CA du mois', v:fmtMoney(ca) }, { l:'Encaissé', v:fmtMoney(enc) },
+      { l:'Écart', v:fmtMoney(r2(ca - enc)) },
+      { l:'Taux', v:fmtPct(ca > 0 ? r2(enc / ca * 100) : 0) },
+    ])}
+    <h2>Détail des ventes</h2>${pdfTable(['N°', 'Date', 'Client', 'Agent', 'Total', 'Payé', 'Dette'],
+      ventes.map((x) => [x.numero, fmtDate(x.date), x.clientNom, x.agentNom, { v:fmtMoney(x.total), num:1 }, { v:fmtMoney(x.paye), num:1 }, { v:fmtMoney(x.dette), num:1 }]))}
+    <h2>Détail des paiements</h2>${pdfTable(['N° reçu', 'Date', 'Facture', 'Client', 'Mode', 'Montant'],
+      pays.map((x) => [x.numero, fmtDate(x.date), x.venteNumero, x.clientNom, x.mode, { v:fmtMoney(x.montant), num:1 }]))}`);
+}
+function exportSyntheseExcel(mk) {
+  const ventes = ventesOfMonth(mk), pays = paiementsOfMonth(mk);
+  const ca = r2(ventes.reduce((s, x) => s + x.total, 0)), enc = r2(pays.reduce((s, x) => s + x.montant, 0));
+  exportXlsx(`synthese-${mk}.xlsx`, [
+    { name:'Synthèse', rows:[['Indicateur', 'Valeur'], ['Mois', monthLabel(mk)], ['Nombre de ventes', ventes.length], ['CA du mois', ca], ['Encaissé', enc], ['Écart', r2(ca - enc)], ['Taux de recouvrement', ca > 0 ? r2(enc / ca * 100) : 0]] },
+    { name:'Ventes', rows:[['N° facture', 'Date', 'Client', 'Agent', 'Total', 'Payé', 'Dette'], ...ventes.map((x) => [x.numero, fmtDate(x.date), x.clientNom, x.agentNom, x.total, x.paye, x.dette])] },
+    { name:'Paiements', rows:[['N° reçu', 'Date', 'Facture', 'Client', 'Mode', 'Référence', 'Montant'], ...pays.map((x) => [x.numero, fmtDate(x.date), x.venteNumero, x.clientNom, x.mode, x.reference || '', x.montant])] },
+  ]);
+}
+function exportDettesPDF() {
+  const clients = detteClients(), factures = facturesOuvertes();
+  const total = r2(state.data.ventes.reduce((s, x) => s + x.dette, 0));
+  exportPDF('État des dettes clients', `${state.config.appName} · ${clients.length} client(s) endetté(s) · Total : ${fmtMoney(total)}`, `
+    ${pdfKpis([{ l:'Total dettes', v:fmtMoney(total) }, { l:'Clients endettés', v:clients.length }, { l:'Factures ouvertes', v:factures.length }])}
+    <h2>Dettes par client</h2>${pdfTable(['Code', 'Client', 'Agent', 'Total achats', 'Payé', 'Dette restante'],
+      clients.map((c) => [c.code, c.nom, c.agentNom, { v:fmtMoney(c.totalAchats), num:1 }, { v:fmtMoney(c.totalPaye), num:1 }, { v:fmtMoney(c.dette), num:1 }]))}
+    <h2>Factures non soldées (avec ancienneté)</h2>${pdfTable(['N°', 'Date', 'Client', 'Ancienneté', 'Total', 'Payé', 'Dette'],
+      factures.sort((a, b) => b.jours - a.jours).map((x) => [x.numero, fmtDate(x.date), x.clientNom, `${x.jours} j`, { v:fmtMoney(x.total), num:1 }, { v:fmtMoney(x.paye), num:1 }, { v:fmtMoney(x.dette), num:1 }]))}`);
+}
+function exportDettesExcel() {
+  const clients = detteClients(), factures = facturesOuvertes();
+  exportXlsx('dettes-clients.xlsx', [
+    { name:'Clients', rows:[['Code', 'Client', 'Agent', 'Total achats', 'Payé', 'Dette restante'], ...clients.map((c) => [c.code, c.nom, c.agentNom, c.totalAchats, c.totalPaye, c.dette])] },
+    { name:'Factures ouvertes', rows:[['N°', 'Date', 'Client', 'Ancienneté (jours)', 'Total', 'Payé', 'Dette'], ...factures.sort((a, b) => b.jours - a.jours).map((x) => [x.numero, fmtDate(x.date), x.clientNom, x.jours, x.total, x.paye, x.dette])] },
+  ]);
+}
+function ventesBetween(d1, d2) { return state.data.ventes.filter((x) => (!d1 || x.date >= d1) && (!d2 || x.date <= d2)); }
+function exportJournalVentesPDF(d1, d2) {
+  const list = ventesBetween(d1, d2);
+  exportPDF('Journal des ventes', `Période : ${fmtDate(d1)} → ${fmtDate(d2)} · ${list.length} facture(s)`, `
+    ${pdfKpis([{ l:'Total ventes', v:fmtMoney(list.reduce((s, x) => s + x.total, 0)) }, { l:'Encaissé', v:fmtMoney(list.reduce((s, x) => s + x.paye, 0)) }, { l:'Dettes', v:fmtMoney(list.reduce((s, x) => s + x.dette, 0)) }])}
+    ${pdfTable(['N°', 'Date', 'Client', 'Agent', 'Articles', 'Total', 'Payé', 'Dette', 'Statut'],
+      list.map((x) => [x.numero, fmtDate(x.date), x.clientNom, x.agentNom, x.nbArticles, { v:fmtMoney(x.total), num:1 }, { v:fmtMoney(x.paye), num:1 }, { v:fmtMoney(x.dette), num:1 }, x.statut]))}`);
+}
+function exportJournalVentesExcel(d1, d2) {
+  const list = ventesBetween(d1, d2);
+  exportXlsx(`ventes-${d1}_${d2}.xlsx`, [{ name:'Ventes', rows:[['N° facture', 'Date', 'Client', 'Agent', 'Articles', 'Total', 'Payé', 'Dette', 'Statut'],
+    ...list.map((x) => [x.numero, fmtDate(x.date), x.clientNom, x.agentNom, x.nbArticles, x.total, x.paye, x.dette, x.statut])] }]);
+}
+function exportPaiementsPDF(d1, d2) {
+  const list = state.data.paiements.filter((x) => (!d1 || x.date >= d1) && (!d2 || x.date <= d2));
+  exportPDF('Registre des paiements', `Période : ${fmtDate(d1)} → ${fmtDate(d2)} · ${list.length} encaissement(s)`, `
+    ${pdfKpis([{ l:'Total encaissé', v:fmtMoney(list.reduce((s, x) => s + x.montant, 0)) }, { l:'Nombre', v:list.length }])}
+    ${pdfTable(['N° reçu', 'Date', 'Facture', 'Client', 'Mode', 'Référence', 'Montant'],
+      list.map((x) => [x.numero, fmtDate(x.date), x.venteNumero, x.clientNom, x.mode, x.reference || '—', { v:fmtMoney(x.montant), num:1 }]))}`);
+}
+function exportPaiementsExcel(list) {
+  exportXlsx('paiements.xlsx', [{ name:'Paiements', rows:[['N° reçu', 'Date', 'Facture', 'Client', 'Agent', 'Mode', 'Référence', 'Montant'],
+    ...list.map((x) => [x.numero, fmtDate(x.date), x.venteNumero, x.clientNom, x.agentNom || '', x.mode, x.reference || '', x.montant])] }]);
+}
+async function exportAgentsPDF() {
+  const s = await api('/stats/agents');
+  exportPDF('Performance des agents commerciaux', `${state.config.appName} · ${s.agents.length} agent(s)`, `
+    ${pdfKpis([{ l:'CA global', v:fmtMoney(s.totaux.ca) }, { l:'Encaissé', v:fmtMoney(s.totaux.encaisse) }, { l:'Dettes', v:fmtMoney(s.totaux.dette) }])}
+    ${pdfTable(['Agent', 'Clients', 'Ventes', 'CA', 'Encaissé', 'Dettes', 'Recouvrement', 'Panier moyen'],
+      s.agents.map((a) => [a.nom, a.nbClients, a.nbVentes, { v:fmtMoney(a.ca), num:1 }, { v:fmtMoney(a.encaisse), num:1 }, { v:fmtMoney(a.dette), num:1 }, fmtPct(a.tauxRecouvrement), { v:fmtMoney(a.panierMoyen), num:1 }]))}`);
+}
+async function exportAgentsExcel() {
+  const s = await api('/stats/agents');
+  exportXlsx('performance-agents.xlsx', [{ name:'Agents', rows:[['Agent', 'Clients', 'Ventes', 'CA', 'Encaissé', 'Dettes', 'Taux recouvrement (%)', 'Panier moyen'],
+    ...s.agents.map((a) => [a.nom, a.nbClients, a.nbVentes, a.ca, a.encaisse, a.dette, a.tauxRecouvrement, a.panierMoyen])] }]);
+}
+function exportClientsExcel() {
+  exportXlsx('clients.xlsx', [{ name:'Clients', rows:[['Code', 'Nom', 'Téléphone', 'Email', 'Agent', 'Total achats', 'Payé', 'Dette restante', 'Dernier achat'],
+    ...state.data.clients.map((c) => [c.code, c.nom, c.telephone || '', c.email || '', c.agentNom, c.totalAchats, c.totalPaye, c.dette, fmtDate(c.derniereVente)])] }]);
+}
+function exportClientsPDF() {
+  const total = r2(state.data.clients.reduce((s, c) => s + c.dette, 0));
+  exportPDF('Base clients', `${state.data.clients.length} client(s) · Dettes cumulées : ${fmtMoney(total)}`,
+    pdfTable(['Code', 'Client', 'Téléphone', 'Agent', 'Achats', 'Payé', 'Dette'],
+      state.data.clients.map((c) => [c.code, c.nom, c.telephone || '—', c.agentNom, { v:fmtMoney(c.totalAchats), num:1 }, { v:fmtMoney(c.totalPaye), num:1 }, { v:fmtMoney(c.dette), num:1 }])));
+}
+async function exportFichePDF(cid) {
+  const h = await api('/clients/' + cid + '/historique');
+  const c = h.client;
+  exportPDF('Fiche client — ' + c.nom, `Code ${c.code} · ${c.telephone || 'sans téléphone'} · Agent : ${c.agentNom}`, `
+    ${pdfKpis([{ l:'Total achats', v:fmtMoney(c.totalAchats) }, { l:'Payé', v:fmtMoney(c.totalPaye) }, { l:'Dette', v:fmtMoney(c.dette) }])}
+    <h2>Historique des achats</h2>${pdfTable(['N°', 'Date', 'Agent', 'Total', 'Payé', 'Dette', 'Statut'],
+      h.ventes.map((x) => [x.numero, fmtDate(x.date), x.agentNom, { v:fmtMoney(x.total), num:1 }, { v:fmtMoney(x.paye), num:1 }, { v:fmtMoney(x.dette), num:1 }, x.statut]))}
+    <h2>Paiements</h2>${pdfTable(['N°', 'Date', 'Facture', 'Mode', 'Référence', 'Montant'],
+      h.paiements.map((x) => [x.numero, fmtDate(x.date), x.venteNumero, x.mode, x.reference || '—', { v:fmtMoney(x.montant), num:1 }]))}`);
+}
+async function exportFicheExcel(cid) {
+  const h = await api('/clients/' + cid + '/historique');
+  const c = h.client;
+  exportXlsx(`fiche-${c.code}.xlsx`, [
+    { name:'Client', rows:[['Champ', 'Valeur'], ['Code', c.code], ['Nom', c.nom], ['Téléphone', c.telephone || ''], ['Email', c.email || ''], ['Adresse', c.adresse || ''], ['Agent', c.agentNom], ['Total achats', c.totalAchats], ['Payé', c.totalPaye], ['Dette', c.dette]] },
+    { name:'Achats', rows:[['N°', 'Date', 'Agent', 'Total', 'Payé', 'Dette', 'Statut'], ...h.ventes.map((x) => [x.numero, fmtDate(x.date), x.agentNom, x.total, x.paye, x.dette, x.statut])] },
+    { name:'Paiements', rows:[['N°', 'Date', 'Facture', 'Mode', 'Référence', 'Montant'], ...h.paiements.map((x) => [x.numero, fmtDate(x.date), x.venteNumero, x.mode, x.reference || '', x.montant])] },
+  ]);
+}
+function exportVentesExcel(list) {
+  exportXlsx('ventes.xlsx', [{ name:'Ventes', rows:[['N° facture', 'Date', 'Client', 'Agent', 'Total', 'Payé', 'Dette', 'Statut'],
+    ...list.map((x) => [x.numero, fmtDate(x.date), x.clientNom, x.agentNom, x.total, x.paye, x.dette, x.statut])] }]);
+}
+
+/* ============================================================================
+ * INITIALISATION
+ * ==========================================================================*/
+window.route = route;
+window.closeModal = closeModal;
+window.openVenteDetail = openVenteDetail;
+boot();
+</script>
+</body>
+</html>
