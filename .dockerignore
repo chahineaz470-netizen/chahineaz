@@ -1,0 +1,34 @@
+# --- Données d'exécution (à ne JAMAIS mettre dans l'image) ---
+data/
+*.json.bak
+
+# --- Environnement / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Dépendances ---
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# --- Git et IDE ---
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# --- Système ---
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# --- Docker (non nécessaires dans le contexte de build) ---
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# --- Documentation (facultatif dans l'image) ---
+README-MODIFICATIONS.md
+docs/
