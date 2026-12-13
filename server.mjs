@@ -146,6 +146,10 @@ function session(req) {
   return get('SELECT * FROM users WHERE id=? AND actif=1', Number(id));
 }
 const op = (summary, extra = {}) => ({ operationId: summary.replace(/\W/g, '_'), summary, responses: { 200: { description: 'OK' } }, ...extra });
+const schemaPaiement = {
+  type: 'object', required: ['vente_id', 'montant'],
+  properties: { vente_id: { type: 'integer' }, montant: { type: 'number' }, date: { type: 'string' }, mode: { type: 'string' } }
+};
 const openapi = () => ({
   openapi: '3.1.0', info: { title: 'Gestion commerciale', version: '1.0.0' },
   servers: [{ url: E.PUBLIC_URL || 'http://gestion:3000' }],
@@ -153,7 +157,7 @@ const openapi = () => ({
   paths: {
     '/api/stats': { get: op('statistiques') }, '/api/dettes': { get: op('dettes_clients') },
     '/api/data': { get: op('toutes_les_donnees') },
-    '/api/paiements': { post: op('enregistrer_paiement', { requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['vente_id', 'montant'], properties: { vente_id: { type: 'integer' }, montant: { type: 'number' }, date: { type: 'string' }, mode: { type: 'string' } } } } } } }) } }
+    '/api/paiements': { post: op('enregistrer_paiement', { requestBody: { required: true, content: { 'application/json': { schema: schemaPaiement } } } }) }
   }
 });
 
