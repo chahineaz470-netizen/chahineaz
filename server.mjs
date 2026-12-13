@@ -22,10 +22,31 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /* ---------------------------------------------------------------------------
- * 1. Configuration (variables d'environnement)
+ * 0. Chargement automatique du fichier .env (sans dépendance)
+ *    - les variables déjà définies dans l'environnement (Docker, systemd...)
+ *      restent prioritaires ; le .env ne fait que compléter.
  * ------------------------------------------------------------------------ */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+try {
+  const envPath = path.join(__dirname, '.env');
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const eq = t.indexOf('=');
+      if (eq <= 0) continue;
+      const key = t.slice(0, eq).trim();
+      let val = t.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) val = val.slice(1, -1);
+      if (!(key in process.env)) process.env[key] = val;
+    }
+  }
+} catch { /* .env illisible : on continue avec les variables d'environnement */ }
+
+/* ---------------------------------------------------------------------------
+ * 1. Configuration (variables d'environnement)
+ * ------------------------------------------------------------------------ */
 const CFG = {
   version: '1.0.0',
   port: Number(process.env.PORT || 3000),

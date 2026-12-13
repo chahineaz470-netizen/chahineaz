@@ -24,6 +24,7 @@ Application professionnelle **100 % Node.js sans dépendance** (aucun `npm insta
 | `Dockerfile` | Image de production Node 20 Alpine, utilisateur non-root, healthcheck. |
 | `.dockerignore` | Exclut `data/`, `.env`, `node_modules`… du contexte de build. |
 | `.env.example` | Toutes les variables d'environnement commentées. |
+| `.env` | **Déjà prêt à l'emploi** : secrets générés (APP_SECRET, N8N_INBOUND_TOKEN, N8N_WEBHOOK_SECRET). Ne le partagez pas. |
 | `README-MODIFICATIONS.md` | Ce guide. |
 
 ---
@@ -33,10 +34,17 @@ Application professionnelle **100 % Node.js sans dépendance** (aucun `npm insta
 ### Sans Docker
 
 ```bash
-cp .env.example .env          # puis éditez au moins APP_SECRET et ADMIN_PASSWORD
 node server.mjs               # ou : npm start   /   npm run dev (rechargement auto)
 # → http://localhost:3000
 ```
+
+Le fichier `.env` inclus est **chargé automatiquement** par le serveur : rien à copier, rien à générer.
+Il ne reste qu'à compléter les 2 valeurs qui dépendent de vous :
+- `AI_API_KEY` — votre clé API d'assistant IA (sinon l'onglet IA renverra une erreur) ;
+- `N8N_WEBHOOK_URL` — l'URL de production du webhook n8n (sinon aucun envoi d'événements, l'app fonctionne normalement).
+
+Envie de repartir du modèle vierge ? `cp .env.example .env`.
+Les variables déjà présentes dans l'environnement (Docker, systemd, shell…) restent prioritaires sur le `.env`.
 
 Prérequis : **Node.js ≥ 18** (testé Node 20/24). Aucun `npm install` : le serveur n'utilise que des modules internes (`http`, `crypto`, `fs`).
 
