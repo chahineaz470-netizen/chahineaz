@@ -1,0 +1,36 @@
+{
+  "name": "gestion-commercial",
+  "version": "1.1.1",
+  "description": "Application professionnelle de gestion des clients, ventes (BL), retours (avoirs), factures, paiements et dettes — écran Données « publier pour tous » (4 tableaux Excel), suivi mensuel & trimestres, recouvrement (impayés 30/60/90, espèces en retard, factures en retard, anomalies), journal d'activité, utilisateurs rattachés à un agent, import CSV, dashboard et performance par agent, exports PDF/Excel, intégrations n8n et assistant IA DeepSeek (compatible LibreChat).",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "gestion",
+    "clients",
+    "ventes",
+    "dettes",
+    "recouvrement",
+    "factures",
+    "paiements",
+    "retours",
+    "crm",
+    "agents-commerciaux",
+    "dashboard",
+    "import-csv",
+    "journal",
+    "n8n",
+    "librechat",
+    "deepseek"
+  ],
+  "author": "GestiPro",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}
